@@ -12,6 +12,20 @@ class SupabaseAdminBackend implements AdminBackend {
   /// Lists are capped; the dashboard searches and filters within them.
   static const _cap = 1000;
 
+  /// The server returns at most 1,000 rows per request, so lists that can grow
+  /// past that (users) are fetched page by page until a short page comes back.
+  static const _page = 1000;
+  static const _maxRows = 50000;
+  Future<List<Map<String, dynamic>>> _all(dynamic Function(int from, int to) query) async {
+    final out = <Map<String, dynamic>>[];
+    for (var from = 0; from < _maxRows; from += _page) {
+      final rows = List<Map<String, dynamic>>.from(await query(from, from + _page - 1) as List);
+      out.addAll(rows);
+      if (rows.length < _page) break;
+    }
+    return out;
+  }
+
   String _uid() {
     final id = _client.auth.currentUser?.id;
     if (id == null) throw const AuthException('Please sign in again.');
@@ -84,7 +98,7 @@ class SupabaseAdminBackend implements AdminBackend {
 
   @override
   Future<List<AdminUser>> users() => guardSupabase(() async {
-        final rows = await _client.from('profiles').select().order('created_at', ascending: false).limit(_cap);
+        final rows = await _all((from, to) => _client.from('profiles').select().order('created_at', ascending: false).order('id').range(from, to));
         return rows.map(AdminUser.fromJson).toList();
       });
 
