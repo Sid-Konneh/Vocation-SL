@@ -18,6 +18,7 @@ import 'core/storage/local_store.dart';
 import 'data/backend/backend.dart';
 import 'data/backend/demo_backend.dart';
 import 'data/backend/hiring_backend.dart';
+import 'data/backend/market_backend.dart';
 import 'data/backend/message_backend.dart';
 import 'data/backend/referral_backend.dart';
 import 'data/backend/supabase_backend.dart';
@@ -28,6 +29,7 @@ import 'employer/providers.dart';
 import 'models/models.dart';
 import 'providers/core_providers.dart';
 import 'providers/hiring_providers.dart';
+import 'providers/market_providers.dart';
 import 'providers/message_providers.dart';
 import 'providers/push_providers.dart';
 import 'providers/referral_providers.dart';
@@ -69,6 +71,7 @@ Future<void> main() async {
   final MessageBackend messageBackend;
   final ReferralBackend referralBackend;
   final HiringBackend hiringBackend;
+  final MarketBackend marketBackend;
   PushService? push;
   if (AppConfig.useSupabase) {
     await Supabase.initialize(url: AppConfig.supabaseUrl, publishableKey: AppConfig.supabaseKey);
@@ -78,6 +81,7 @@ Future<void> main() async {
     messageBackend = SupabaseMessageBackend(Supabase.instance.client);
     referralBackend = SupabaseReferralBackend(Supabase.instance.client);
     hiringBackend = SupabaseHiringBackend(Supabase.instance.client);
+    marketBackend = SupabaseMarketBackend(Supabase.instance.client);
     // Opened from an email confirmation link (?token_hash=...): confirm the
     // email and sign in. Unlike Supabase's default link this works in any
     // browser, and link checkers in email apps can't use it up. The splash
@@ -98,6 +102,7 @@ Future<void> main() async {
     messageBackend = DemoMessageBackend();
     referralBackend = DemoReferralBackend();
     hiringBackend = DemoHiringBackend();
+    marketBackend = DemoMarketBackend();
   }
 
   runApp(ProviderScope(
@@ -110,6 +115,7 @@ Future<void> main() async {
       messageBackendProvider.overrideWithValue(messageBackend),
       referralBackendProvider.overrideWithValue(referralBackend),
       hiringBackendProvider.overrideWithValue(hiringBackend),
+      marketBackendProvider.overrideWithValue(marketBackend),
       pushServiceProvider.overrideWithValue(push),
     ],
     child: const VocationApp(),

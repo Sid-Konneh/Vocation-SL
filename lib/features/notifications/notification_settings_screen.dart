@@ -21,6 +21,8 @@ const _descriptions = {
   NotificationType.deadline: 'Daily reminder of jobs closing in the next 2 days',
   NotificationType.invite: 'Employers who found you in talent search',
   NotificationType.support: 'Replies from the Vocation SL team',
+  NotificationType.tender: 'New tenders, once you switch on tender alerts on the Tenders page',
+  NotificationType.gig: 'Mami-Koker tasks in your kind of work, offers, messages and ratings',
 };
 
 class NotificationSettingsScreen extends ConsumerWidget {

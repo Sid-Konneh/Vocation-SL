@@ -34,6 +34,8 @@ const adminSections = [
   AdminSection('/admin/support', 'Support inbox', Icons.support_agent_outlined),
   AdminSection('/admin/how-to-pay', 'Company info & how to pay', Icons.account_balance_outlined),
   AdminSection('/admin/invoices', 'Invoices', Icons.receipt_long_outlined),
+  AdminSection('/admin/tenders', 'Tenders', Icons.gavel_rounded),
+  AdminSection('/admin/mami-koker', 'Mami-Koker', Icons.handshake_outlined),
   AdminSection('/admin/referrals', 'Referrals', Icons.handshake_outlined),
   AdminSection('/admin/content', 'Content', Icons.campaign_outlined),
   AdminSection('/admin/settings', 'Platform settings', Icons.tune_rounded),

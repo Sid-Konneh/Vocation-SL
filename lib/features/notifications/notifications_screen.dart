@@ -32,6 +32,9 @@ IconData notificationIcon(NotificationType t) => switch (t) {
       NotificationType.invoice => Icons.receipt_long_rounded,
       NotificationType.review => Icons.verified_rounded,
       NotificationType.reviewAdmin => Icons.fact_check_rounded,
+      NotificationType.tender || NotificationType.tenderAdmin => Icons.gavel_rounded,
+      NotificationType.gig => Icons.handshake_rounded,
+      NotificationType.gigAdmin => Icons.flag_rounded,
     };
 
 Color notificationColor(NotificationType t) => switch (t) {
@@ -51,6 +54,9 @@ Color notificationColor(NotificationType t) => switch (t) {
       NotificationType.invoice => AppColors.info,
       NotificationType.review => AppColors.green,
       NotificationType.reviewAdmin => AppColors.warning,
+      NotificationType.tender => const Color(0xFF8A5A14),
+      NotificationType.tenderAdmin || NotificationType.gigAdmin => AppColors.warning,
+      NotificationType.gig => const Color(0xFF16808F),
     };
 
 class NotificationsScreen extends ConsumerStatefulWidget {
@@ -65,7 +71,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   void _open(AppNotification n) {
     if (!n.read) ref.read(notificationsProvider.notifier).markRead([n.id]);
-    if (n.type == NotificationType.referral) {
+    final link = n.link;
+    if (link != null && link.startsWith('/')) {
+      link.startsWith('/admin') ? context.go(link) : context.push(link);
+    } else if (n.type == NotificationType.referral) {
       context.push('/refer');
     } else if (n.type == NotificationType.support) {
       context.push('/support');

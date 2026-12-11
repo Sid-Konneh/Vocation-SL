@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../models/models.dart';
 import '../../../widgets/ios_install_banner.dart';
+import '../../../widgets/market_shortcuts.dart';
 import '../../../widgets/push_prompt.dart';
 import '../../../widgets/skeletons.dart';
 import '../../../widgets/announcement_banner.dart';
@@ -117,6 +118,8 @@ class DashboardScreen extends ConsumerWidget {
           StatTile(label: 'To review', value: '${stats.awaitingReview}', detail: 'New, not yet opened', icon: Icons.mark_email_unread_outlined, attention: stats.awaitingReview > 0, onTap: () => context.go('/employer/candidates')),
           StatTile(label: 'Interviews', value: '${stats.upcomingInterviews.length}', detail: 'Upcoming', icon: Icons.event_outlined),
         ]),
+        const SizedBox(height: 16),
+        const MarketShortcuts(),
         const SizedBox(height: 16),
         if (wide)
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

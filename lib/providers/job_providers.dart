@@ -238,3 +238,52 @@ class RecentSearchesNotifier extends Notifier<List<String>> {
 }
 
 final recentSearchesProvider = NotifierProvider<RecentSearchesNotifier, List<String>>(RecentSearchesNotifier.new);
+
+// ---- Similar jobs --------------------------------------------------------------
+
+const _similarStop = {
+  'and', 'the', 'for', 'with', 'of', 'in', 'to', 'a', 'an', 'at', 'on', 'or', 'sierra', 'leone', 'officer', 'assistant', 'senior', 'junior',
+};
+
+Set<String> _titleWords(String title) => title
+    .toLowerCase()
+    .replaceAll(RegExp(r'\([^)]*\)'), ' ') // "(Employer name)" in listed jobs
+    .split(RegExp(r'[^a-z0-9]+'))
+    .where((w) => w.length > 2 && !_similarStop.contains(w))
+    .toSet();
+
+/// Scores how alike two jobs are: shared title words count most, then the
+/// same field, place and level. Exposed for tests.
+int similarJobScore(Job a, Job b) {
+  final shared = _titleWords(a.title).intersection(_titleWords(b.title)).length;
+  final skills = a.skills.map((s) => s.toLowerCase()).toSet().intersection(b.skills.map((s) => s.toLowerCase()).toSet()).length;
+  return shared * 4 +
+      (skills > 0 ? 2 : 0) +
+      (a.industry == b.industry ? 3 : 0) +
+      (a.location == b.location ? 2 : 0) +
+      (a.experienceLevel == b.experienceLevel ? 1 : 0);
+}
+
+/// Open jobs most like [Job] (same field first), best match first, up to 6.
+List<Job> pickSimilarJobs(Job job, Iterable<Job> candidates, {int max = 6}) {
+  final seen = <String>{job.id};
+  final scored = <(Job, int)>[];
+  for (final j in candidates) {
+    if (!seen.add(j.id) || !j.acceptsApplications) continue;
+    final s = similarJobScore(job, j);
+    if (s >= 3) scored.add((j, s));
+  }
+  scored.sort((a, b) => b.$2 != a.$2 ? b.$2.compareTo(a.$2) : a.$1.deadline.compareTo(b.$1.deadline));
+  return [for (final e in scored.take(max)) e.$1];
+}
+
+/// Jobs like the one being viewed, shown under its details.
+final similarJobsProvider = FutureProvider.autoDispose.family<List<Job>, String>((ref, jobId) async {
+  final job = (await ref.watch(jobDetailProvider(jobId).future)).data;
+  final repo = ref.read(jobRepositoryProvider);
+  final results = await Future.wait([
+    repo.searchJobs(JobFilter(industries: {job.industry})),
+    repo.searchJobs(const JobFilter()),
+  ].map((f) => f.then((r) => r.data.items, onError: (Object _) => const <Job>[])));
+  return pickSimilarJobs(job, [...results[0], ...results[1]]);
+});

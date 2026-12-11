@@ -128,6 +128,18 @@ class EmployerShell extends ConsumerWidget {
                                   onTap: () => context.go('/admin'),
                                 ),
                               _NavRow(
+                                icon: const Icon(Icons.handshake_outlined),
+                                label: 'Mami-Koker',
+                                semantics: 'Mami-Koker: tasks and services',
+                                onTap: () => context.push('/mami-koker'),
+                              ),
+                              _NavRow(
+                                icon: const Icon(Icons.gavel_rounded),
+                                label: 'Tenders',
+                                semantics: 'Tenders',
+                                onTap: () => context.push('/tenders'),
+                              ),
+                              _NavRow(
                                 icon: const Icon(Icons.swap_horiz_rounded),
                                 label: 'Switch to job seeker',
                                 semantics: 'Switch to job seeker',
@@ -238,6 +250,22 @@ class EmployerShell extends ConsumerWidget {
                   context.go('/admin');
                 },
               ),
+            ListTile(
+              leading: const Icon(Icons.handshake_outlined),
+              title: const Text('Mami-Koker'),
+              onTap: () {
+                Navigator.pop(sheet);
+                context.push('/mami-koker');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.gavel_rounded),
+              title: const Text('Tenders'),
+              onTap: () {
+                Navigator.pop(sheet);
+                context.push('/tenders');
+              },
+            ),
             ListTile(
               leading: const Icon(Icons.swap_horiz_rounded),
               title: const Text('Switch to job seeker'),

@@ -140,6 +140,18 @@ class _Sidebar extends ConsumerWidget {
                       onTap: () => switchRole(context, ref, UserRole.employer),
                     ),
                     _SidebarItem(
+                      icon: const Icon(Icons.handshake_outlined),
+                      label: 'Mami-Koker',
+                      semantics: 'Mami-Koker: tasks and services',
+                      onTap: () => context.push('/mami-koker'),
+                    ),
+                    _SidebarItem(
+                      icon: const Icon(Icons.gavel_rounded),
+                      label: 'Tenders',
+                      semantics: 'Tenders',
+                      onTap: () => context.push('/tenders'),
+                    ),
+                    _SidebarItem(
                       icon: const Icon(Icons.lightbulb_outline_rounded),
                       label: 'Career tips',
                       semantics: 'Career tips',

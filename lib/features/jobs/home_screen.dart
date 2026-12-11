@@ -12,6 +12,7 @@ import '../../widgets/announcement_banner.dart';
 import '../../widgets/ios_install_banner.dart';
 import '../../widgets/common.dart';
 import '../../widgets/job_card.dart';
+import '../../widgets/market_shortcuts.dart';
 import '../../widgets/skeletons.dart';
 import '../../widgets/states.dart';
 import 'job_list_sliver.dart';
@@ -100,6 +101,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             SliverPadding(
               padding: pad.copyWith(top: 16),
               sliver: const SliverToBoxAdapter(child: Column(children: [IosInstallBanner(), AnnouncementBanner(audience: AnnouncementAudience.seeker)])),
+            ),
+            SliverPadding(
+              padding: pad.copyWith(top: 12),
+              sliver: const SliverToBoxAdapter(child: MarketShortcuts()),
             ),
             SliverToBoxAdapter(
               child: SizedBox(

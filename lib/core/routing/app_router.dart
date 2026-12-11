@@ -49,6 +49,11 @@ import '../../admin/features/referrals.dart';
 import '../../admin/features/traction.dart';
 import '../../admin/features/analytics.dart';
 import '../../admin/features/listed_jobs.dart';
+import '../../admin/features/market.dart';
+import '../../features/mami_koker/mami_koker_screen.dart';
+import '../../features/mami_koker/service_screens.dart';
+import '../../features/mami_koker/task_screens.dart';
+import '../../features/tenders/tenders_screen.dart';
 import '../../features/saved/saved_screen.dart';
 import '../../features/shell/home_shell.dart';
 import '../../features/splash/splash_screen.dart';
@@ -86,7 +91,7 @@ GoRoute _pushed(String path, Widget Function(GoRouterState s) build, {List<Route
     );
 
 /// Pages both kinds of user can open.
-const _shared = ['/about', '/welcome/','/settings/password', '/choose-role', '/account/delete', '/pages/', '/suspended', '/admin', '/r/', '/support'];
+const _shared = ['/tenders', '/mami-koker', '/about', '/welcome/','/settings/password', '/choose-role', '/account/delete', '/pages/', '/suspended', '/admin', '/r/', '/support'];
 
 /// A shared job link opened while signed out; reopened after sign-in.
 const _pendingLinkKey = 'pending_link';
@@ -120,7 +125,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (!signedIn) {
         if (loc == '/login' || loc.startsWith('/pages/') || loc.startsWith('/r/')) return null;
         // A shared job link: remember it and open it once signed in.
-        if (loc.startsWith('/job/')) store.setSetting(_pendingLinkKey, state.uri.toString());
+        if (loc.startsWith('/job/') || loc.startsWith('/tenders/') || loc.startsWith('/mami-koker')) {
+          store.setSetting(_pendingLinkKey, state.uri.toString());
+        }
         return '/login';
       }
       // admin.vocationsl.com goes straight to the dashboard after sign-in.
@@ -129,7 +136,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         final pending = store.setting<String>(_pendingLinkKey);
         if (pending != null) {
           store.removeSetting(_pendingLinkKey);
-          if (role == UserRole.seeker) return pending;
+          if (role == UserRole.seeker || (role != null && !pending.startsWith('/job/'))) return pending;
         }
         return homeFor(role);
       }
@@ -202,6 +209,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       _pushed('/employer/candidates/:id', (s) => CandidateDetailScreen(applicationId: s.pathParameters['id']!)),
 
       // ---- Shared -----------------------------------------------------------
+      // Tenders and Mami-Koker are for everyone: job seekers and employers.
+      _pushed('/tenders', (s) => const TendersScreen()),
+      _pushed('/tenders/new', (s) => const TenderFormScreen()),
+      _pushed('/tenders/mine', (s) => const MyTendersScreen()),
+      _pushed('/tenders/:id', (s) => TenderDetailsScreen(tenderId: s.pathParameters['id']!)),
+      _pushed('/mami-koker', (s) => MamiKokerScreen(initialTab: int.tryParse(s.uri.queryParameters['tab'] ?? '') ?? 0)),
+      _pushed('/mami-koker/task/new', (s) => const GigTaskFormScreen()),
+      _pushed('/mami-koker/task/:id', (s) => GigTaskDetailsScreen(taskId: s.pathParameters['id']!)),
+      _pushed('/mami-koker/service/new', (s) => const GigServiceFormScreen()),
+      _pushed('/mami-koker/service/:id', (s) => GigServiceDetailsScreen(serviceId: s.pathParameters['id']!)),
+      _pushed('/mami-koker/service/:id/edit', (s) => GigServiceFormScreen(serviceId: s.pathParameters['id']!)),
+      _pushed('/mami-koker/chat/:id', (s) => GigChatScreen(threadId: s.pathParameters['id']!)),
+      _pushed('/mami-koker/user/:id', (s) => GigUserScreen(userId: s.pathParameters['id']!)),
       _pushed('/about', (s) => const AboutScreen()),
       _pushed('/account/delete', (s) => const DeleteAccountScreen()),
       _pushed('/pages/:slug', (s) => SitePageScreen(slug: s.pathParameters['slug']!)),
@@ -245,6 +265,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/admin/team', pageBuilder: (c, s) => _page(s, const AdminTeamScreen())),
           GoRoute(path: '/admin/how-to-pay', pageBuilder: (c, s) => _page(s, const HowToPayScreen())),
           GoRoute(path: '/admin/invoices', pageBuilder: (c, s) => _page(s, const AdminInvoicesScreen())),
+          GoRoute(path: '/admin/tenders', pageBuilder: (c, s) => _page(s, const AdminTendersScreen())),
+          GoRoute(path: '/admin/mami-koker', pageBuilder: (c, s) => _page(s, const AdminMamiKokerScreen())),
           GoRoute(path: '/admin/referrals', pageBuilder: (c, s) => _page(s, const AdminReferralsScreen())),
           GoRoute(path: '/admin/activity', pageBuilder: (c, s) => _page(s, const AdminActivityScreen())),
           GoRoute(path: '/admin/support', pageBuilder: (c, s) => _page(s, const AdminSupportScreen())),

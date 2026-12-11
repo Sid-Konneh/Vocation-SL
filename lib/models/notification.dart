@@ -17,7 +17,11 @@ enum NotificationType {
   digest('Weekly digest'),
   invoice('Invoice'),
   review('Approval update'),
-  reviewAdmin('Waiting for approval');
+  reviewAdmin('Waiting for approval'),
+  tender('Tender alert'),
+  tenderAdmin('Tender to review'),
+  gig('Mami-Koker'),
+  gigAdmin('Mami-Koker report');
 
   const NotificationType(this.label);
   final String label;
@@ -34,6 +38,7 @@ class AppNotification {
     this.read = false,
     this.jobId,
     this.applicationId,
+    this.link,
   });
 
   final String id;
@@ -46,6 +51,9 @@ class AppNotification {
   final String? jobId;
   final String? applicationId;
 
+  /// The page this alert opens (e.g. `/tenders/ID`), when the server set one.
+  final String? link;
+
   AppNotification copyWith({bool? read}) => AppNotification(
         id: id,
         userId: userId,
@@ -56,6 +64,7 @@ class AppNotification {
         read: read ?? this.read,
         jobId: jobId,
         applicationId: applicationId,
+        link: link,
       );
 
   factory AppNotification.fromJson(Map<String, dynamic> j) => AppNotification(
@@ -68,6 +77,7 @@ class AppNotification {
         read: j['read'] as bool? ?? false,
         jobId: j['job_id'] as String?,
         applicationId: j['application_id'] as String?,
+        link: j['link'] as String?,
       );
 
   Map<String, dynamic> toJson() => {
@@ -80,6 +90,7 @@ class AppNotification {
         'read': read,
         'job_id': jobId,
         'application_id': applicationId,
+        'link': link,
       };
 }
 

@@ -14,6 +14,7 @@ import '../../providers/core_providers.dart';
 import '../../providers/session_providers.dart';
 import '../../services/cv_pdf.dart';
 import '../../widgets/common.dart';
+import '../../widgets/market_shortcuts.dart';
 import '../../widgets/document_viewer.dart';
 import 'cv_autofill.dart';
 import '../../widgets/skeletons.dart';
@@ -210,6 +211,8 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
               onTap: () => context.push('/refer'),
             ),
           ),
+          const SizedBox(height: 8),
+          const MarketShortcuts(),
           const SizedBox(height: 8),
           Card(
             child: ListTile(

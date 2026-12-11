@@ -220,6 +220,7 @@ class _JobDetailsView extends ConsumerWidget {
             ]),
           ),
           if (c != null) _Section('About the company', child: _CompanyCard(company: c)),
+          _SimilarJobs(jobId: job.id),
           const SizedBox(height: 8),
           Text('Job ID: ${job.id.toUpperCase()}', style: context.text.bodySmall?.copyWith(color: muted)),
         ],
@@ -626,4 +627,31 @@ Future<void> openExternalApply(BuildContext context, Job job,
   );
   Future.delayed(const Duration(hours: 1), () => finish(false));
   return (returned: done.future, cancel: () => finish(false));
+}
+/// Open jobs like this one, so job seekers can keep browsing.
+class _SimilarJobs extends ConsumerWidget {
+  const _SimilarJobs({required this.jobId});
+  final String jobId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final jobs = ref.watch(similarJobsProvider(jobId)).value ?? const <Job>[];
+    if (jobs.isEmpty) return const SizedBox.shrink();
+    return _Section(
+      'Similar jobs',
+      child: Column(children: [
+        for (final j in jobs)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: JobCard(
+              job: j,
+              onTap: () {
+                JobSource.note(j.id, ApplicationSource.app);
+                context.push('/job/${j.id}');
+              },
+            ),
+          ),
+      ]),
+    );
+  }
 }

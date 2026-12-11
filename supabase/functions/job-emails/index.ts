@@ -35,7 +35,7 @@ const HOURLY_CAP = Number(Deno.env.get("JOB_EMAILS_HOURLY_CAP") ?? "20");
 const BATCH = 2;           // emails per run (runs every minute)
 const BACKOFF_MIN = 15;    // pause after Hostinger says "rate limit"
 const isRateLimit = (m: string) => /ratelimit|rate limit|too many|451 4\.7\.1|421/i.test(m);
-const MAX_JOBS = 10;       // jobs listed in one email; the rest go in the next one
+const MAX_JOBS = Number(Deno.env.get("JOB_EMAILS_MAX_JOBS") ?? "15"); // jobs listed in one email; the rest go in the next one
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
