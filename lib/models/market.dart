@@ -695,24 +695,59 @@ class GigReport {
 
 /// The signed-in user's Tenders and Mami-Koker settings.
 class MarketSettings {
-  const MarketSettings({this.tenderAlerts = false, this.gigAlerts = false, this.acceptedGigTerms = false});
+  const MarketSettings({
+    this.tenderAlerts = true,
+    this.gigAlerts = true,
+    this.acceptedGigTerms = false,
+    this.tenderAdmin = false,
+    this.tenderCompany,
+    this.tenderPrice = 0,
+    this.tenderFree = false,
+    this.freePostsLeft = 0,
+  });
 
+  /// An alert for every new tender (on unless switched off in settings).
   final bool tenderAlerts;
 
-  /// An alert for every new Mami-Koker task (people with a matching service
-  /// get alerts for their kind of work either way).
+  /// An alert for every new Mami-Koker task (on unless switched off).
   final bool gigAlerts;
   final bool acceptedGigTerms;
 
+  /// Admins can publish tenders straight away (not invoiced).
+  final bool tenderAdmin;
+
+  /// The employer company the user posts tenders for; null for job seekers.
+  final String? tenderCompany;
+
+  /// Price of a tender listing before GST (same as a job post).
+  final num tenderPrice;
+
+  /// The next tender is free (launch offer or a free-posting employer).
+  final bool tenderFree;
+  final int freePostsLeft;
+
+  /// Only employers and admins can post tenders.
+  bool get canPostTender => tenderAdmin || tenderCompany != null;
+
   factory MarketSettings.fromJson(Map<String, dynamic>? j) => MarketSettings(
-        tenderAlerts: j?['tender_alerts'] as bool? ?? false,
-        gigAlerts: j?['gig_alerts'] as bool? ?? false,
+        tenderAlerts: j?['tender_alerts'] as bool? ?? true,
+        gigAlerts: j?['gig_alerts'] as bool? ?? true,
         acceptedGigTerms: j?['gig_terms_at'] != null,
+        tenderAdmin: j?['tender_admin'] as bool? ?? false,
+        tenderCompany: j?['tender_company'] as String?,
+        tenderPrice: j?['tender_price'] as num? ?? 0,
+        tenderFree: j?['tender_free'] as bool? ?? false,
+        freePostsLeft: (j?['free_posts_left'] as num?)?.toInt() ?? 0,
       );
 
   MarketSettings copyWith({bool? tenderAlerts, bool? gigAlerts, bool? acceptedGigTerms}) => MarketSettings(
         tenderAlerts: tenderAlerts ?? this.tenderAlerts,
         gigAlerts: gigAlerts ?? this.gigAlerts,
         acceptedGigTerms: acceptedGigTerms ?? this.acceptedGigTerms,
+        tenderAdmin: tenderAdmin,
+        tenderCompany: tenderCompany,
+        tenderPrice: tenderPrice,
+        tenderFree: tenderFree,
+        freePostsLeft: freePostsLeft,
       );
 }

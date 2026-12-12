@@ -208,12 +208,15 @@ class EmployerShell extends ConsumerWidget {
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: context.palette.border)),
         ),
-        child: NavigationBar(
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.1,
+          child: NavigationBar(
           selectedIndex: phoneIndex < 0 ? 0 : phoneIndex,
           onDestinationSelected: (i) => _go(_phoneBranches[i]),
           destinations: [
             for (final b in _phoneBranches) NavigationDestination(icon: icon(b, false), selectedIcon: icon(b, true), label: b == 2 ? 'Jobs' : _items[b].label),
           ],
+        ),
         ),
       ),
     );

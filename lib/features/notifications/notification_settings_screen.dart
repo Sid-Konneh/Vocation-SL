@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../models/models.dart';
+import '../../providers/market_providers.dart';
 import '../../providers/session_providers.dart';
 import '../../widgets/common.dart';
 import '../../widgets/skeletons.dart';
@@ -21,8 +22,7 @@ const _descriptions = {
   NotificationType.deadline: 'Daily reminder of jobs closing in the next 2 days',
   NotificationType.invite: 'Employers who found you in talent search',
   NotificationType.support: 'Replies from the Vocation SL team',
-  NotificationType.tender: 'New tenders, once you switch on tender alerts on the Tenders page',
-  NotificationType.gig: 'Mami-Koker tasks in your kind of work, offers, messages and ratings',
+  NotificationType.gig: 'Offers, messages and ratings on Mami-Koker',
 };
 
 class NotificationSettingsScreen extends ConsumerWidget {
@@ -65,6 +65,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
                 value: prefs.jobEmails,
                 onChanged: (v) => save(prefs.copyWith(jobEmails: v)),
               ),
+              const _MarketAlerts(),
               const Divider(),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
@@ -83,5 +84,40 @@ class NotificationSettingsScreen extends ConsumerWidget {
         },
       ),
     );
+  }
+}
+
+/// Tender and Mami-Koker task alerts (on for everyone unless switched off).
+class _MarketAlerts extends ConsumerWidget {
+  const _MarketAlerts();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(marketSettingsProvider).value;
+    Future<void> set({bool? tenders, bool? gigs}) async {
+      try {
+        await ref.read(marketBackendProvider).setAlerts(tenders: tenders, gigs: gigs);
+        ref.invalidate(marketSettingsProvider);
+      } catch (e) {
+        if (context.mounted) showError(context, e);
+      }
+    }
+
+    return Column(children: [
+      SwitchListTile(
+        secondary: Icon(Icons.gavel_rounded, color: context.colors.primary),
+        title: const Text('Tender alerts'),
+        subtitle: const Text('An alert for every new tender'),
+        value: s?.tenderAlerts ?? true,
+        onChanged: s == null ? null : (v) => set(tenders: v),
+      ),
+      SwitchListTile(
+        secondary: Icon(Icons.handshake_outlined, color: context.colors.primary),
+        title: const Text('Mami-Koker task alerts'),
+        subtitle: const Text('An alert for every new paid task'),
+        value: s?.gigAlerts ?? true,
+        onChanged: s == null ? null : (v) => set(gigs: v),
+      ),
+    ]);
   }
 }

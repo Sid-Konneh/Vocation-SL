@@ -271,8 +271,7 @@ class _TaskList extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, 12, AppSpacing.gutter, 100),
           children: [
             const _Intro('Paid tasks posted by people and businesses. Send an offer with your price; the client chooses.'),
-            const _AlertsSwitch(),
-            const SizedBox(height: 10),
+            const SizedBox(height: 4),
             filters,
             tasks.when(
               loading: () => const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
@@ -291,32 +290,6 @@ class _TaskList extends ConsumerWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _AlertsSwitch extends ConsumerWidget {
-  const _AlertsSwitch();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final on = ref.watch(marketSettingsProvider).value?.gigAlerts ?? false;
-    return Card(
-      child: SwitchListTile(
-        dense: true,
-        secondary: Icon(on ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, color: context.colors.primary),
-        title: const Text('Alert me for every new task'),
-        subtitle: const Text('If you offer a service, you already get alerts for that kind of work'),
-        value: on,
-        onChanged: (v) async {
-          try {
-            await ref.read(marketBackendProvider).setAlerts(gigs: v);
-            ref.invalidate(marketSettingsProvider);
-          } catch (e) {
-            if (context.mounted) showError(context, e);
-          }
-        },
       ),
     );
   }

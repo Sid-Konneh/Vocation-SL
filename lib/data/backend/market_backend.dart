@@ -379,11 +379,14 @@ class SupabaseMarketBackend implements MarketBackend {
 /// In-memory Tenders and Mami-Koker for demo mode and tests. Follows the same
 /// rules as the database.
 class DemoMarketBackend implements MarketBackend {
-  DemoMarketBackend({this.userId = 'demo-user', this.userName = 'Demo User', this.isAdmin = false});
+  DemoMarketBackend({this.userId = 'demo-user', this.userName = 'Demo User', this.isAdmin = false, this.company});
 
   String userId;
   String userName;
   bool isAdmin;
+
+  /// The employer company the demo user posts tenders for (null: job seeker).
+  String? company;
 
   @override
   String? get currentUserId => userId;
@@ -411,7 +414,16 @@ class DemoMarketBackend implements MarketBackend {
   }
 
   @override
-  Future<MarketSettings> settings() async => _settings;
+  Future<MarketSettings> settings() async => MarketSettings(
+        tenderAlerts: _settings.tenderAlerts,
+        gigAlerts: _settings.gigAlerts,
+        acceptedGigTerms: _settings.acceptedGigTerms,
+        tenderAdmin: isAdmin,
+        tenderCompany: company,
+        tenderPrice: 4000,
+        tenderFree: company != null,
+        freePostsLeft: company != null ? 5 : 0,
+      );
 
   @override
   Future<void> setAlerts({bool? tenders, bool? gigs}) async => _settings = _settings.copyWith(tenderAlerts: tenders, gigAlerts: gigs);
@@ -435,6 +447,7 @@ class DemoMarketBackend implements MarketBackend {
 
   @override
   Future<Tender> submitTender(Tender t, {bool publish = false}) async {
+    if (!isAdmin && company == null) throw const ValidationException('Only employers can post tenders. Create your employer account first.');
     if (t.deadline.isBefore(DateTime.now())) throw const ValidationException('The closing date has already passed.');
     if (t.submitEmail.isEmpty && t.submitUrl.isEmpty && t.howToSubmit.isEmpty) {
       throw const ValidationException('Say how bidders submit: an email, a link, or where to deliver the bid.');

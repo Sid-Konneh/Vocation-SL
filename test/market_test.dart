@@ -209,8 +209,25 @@ void main() {
           submitEmail: email,
         );
 
-    test('tenders from users wait for approval; admins can publish', () async {
+    test('only employers and admins can post tenders', () async {
+      final seeker = DemoMarketBackend();
+      expect((await seeker.settings()).canPostTender, isFalse);
+      expect(() => seeker.submitTender(tender()), throwsA(isA<ValidationException>()));
+      expect((await DemoMarketBackend(company: 'Test NGO').settings()).canPostTender, isTrue);
+      expect((await DemoMarketBackend(isAdmin: true).settings()).canPostTender, isTrue);
+    });
+
+    test('tender and task alerts are on unless switched off', () async {
       final b = DemoMarketBackend();
+      final s = await b.settings();
+      expect(s.tenderAlerts && s.gigAlerts, isTrue);
+      expect(MarketSettings.fromJson(const {}).tenderAlerts, isTrue);
+      await b.setAlerts(tenders: false);
+      expect((await b.settings()).tenderAlerts, isFalse);
+    });
+
+    test('tenders from employers wait for approval; admins can publish', () async {
+      final b = DemoMarketBackend(company: 'Test NGO');
       final t = await b.submitTender(tender(), publish: true);
       expect(t.status, TenderStatus.pending);
       expect(await b.tenders(), isEmpty);
@@ -222,7 +239,7 @@ void main() {
     });
 
     test('needs a future closing date and a way to submit', () async {
-      final b = DemoMarketBackend();
+      final b = DemoMarketBackend(company: 'Test NGO');
       expect(() => b.submitTender(tender(deadline: DateTime.now().subtract(const Duration(days: 1)))), throwsA(isA<ValidationException>()));
       expect(() => b.submitTender(tender(email: '')), throwsA(isA<ValidationException>()));
     });

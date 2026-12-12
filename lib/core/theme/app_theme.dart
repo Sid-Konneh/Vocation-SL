@@ -232,9 +232,14 @@ class AppTheme {
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
         indicatorColor: scheme.primaryContainer,
-        height: 68,
+        height: 64,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        // Small enough that every label (e.g. Mami-Koker, Candidates) fits on one line.
         labelTextStyle: WidgetStateProperty.resolveWith(
           (s) => textTheme.labelSmall?.copyWith(
+            fontSize: 10.5,
+            height: 1.1,
+            letterSpacing: 0,
             fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
             color: s.contains(WidgetState.selected) ? scheme.onSurface : palette.muted,
           ),

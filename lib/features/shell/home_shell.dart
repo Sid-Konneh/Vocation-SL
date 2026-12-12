@@ -72,13 +72,17 @@ class HomeShell extends ConsumerWidget {
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: context.palette.border)),
         ),
-        child: NavigationBar(
+        // Large phone text sizes would wrap the labels onto two lines.
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.1,
+          child: NavigationBar(
           selectedIndex: shell.currentIndex,
           onDestinationSelected: _go,
           destinations: [
             for (var i = 0; i < _destinations.length; i++)
               NavigationDestination(icon: icon(i, false), selectedIcon: icon(i, true), label: _destinations[i].label, tooltip: semantic(i)),
           ],
+        ),
         ),
       ),
     );

@@ -39,19 +39,23 @@ class _TendersScreenState extends ConsumerState<TendersScreen> {
   @override
   Widget build(BuildContext context) {
     final tenders = ref.watch(tendersProvider);
+    final canPost = ref.watch(marketSettingsProvider).value?.canPostTender ?? false;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Tenders'),
         actions: [
-          IconButton(tooltip: 'My tenders', icon: const Icon(Icons.folder_open_outlined), onPressed: () => context.push('/tenders/mine')),
+          if (canPost)
+            IconButton(tooltip: 'My tenders', icon: const Icon(Icons.folder_open_outlined), onPressed: () => context.push('/tenders/mine')),
           const AlertsBell(),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/tenders/new'),
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Post a tender'),
-      ),
+      floatingActionButton: canPost
+          ? FloatingActionButton.extended(
+              onPressed: () => context.push('/tenders/new'),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Post a tender'),
+            )
+          : null,
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(tendersProvider);
@@ -69,8 +73,6 @@ class _TendersScreenState extends ConsumerState<TendersScreen> {
                 style: context.text.bodyMedium?.copyWith(color: context.palette.muted),
               ),
               const SizedBox(height: 12),
-              const _TenderAlertsSwitch(),
-              const SizedBox(height: 8),
               TextField(
                 decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Search tenders or organisations'),
                 onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
@@ -108,7 +110,7 @@ class _TendersScreenState extends ConsumerState<TendersScreen> {
                       icon: Icons.gavel_rounded,
                       title: all.isEmpty ? 'No tenders yet' : 'No tenders match',
                       message: all.isEmpty
-                          ? 'New tenders will appear here. Switch on tender alerts to hear about them first.'
+                          ? 'New tenders will appear here, and you\'ll get an alert for each one.'
                           : 'Try another search or category.',
                     );
                   }
@@ -118,32 +120,6 @@ class _TendersScreenState extends ConsumerState<TendersScreen> {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _TenderAlertsSwitch extends ConsumerWidget {
-  const _TenderAlertsSwitch();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final on = ref.watch(marketSettingsProvider).value?.tenderAlerts ?? false;
-    return Card(
-      child: SwitchListTile(
-        secondary: Icon(on ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, color: context.colors.primary),
-        title: const Text('Tender alerts'),
-        subtitle: const Text('Get an alert on your phone for every new tender'),
-        value: on,
-        onChanged: (v) async {
-          try {
-            await ref.read(marketBackendProvider).setAlerts(tenders: v);
-            ref.invalidate(marketSettingsProvider);
-            if (context.mounted) showSnack(context, v ? 'Tender alerts are on' : 'Tender alerts are off');
-          } catch (e) {
-            if (context.mounted) showError(context, e);
-          }
-        },
       ),
     );
   }
@@ -377,7 +353,7 @@ class MyTendersScreen extends ConsumerWidget {
                     EmptyState(
                       icon: Icons.gavel_rounded,
                       title: 'You haven\'t posted a tender',
-                      message: 'Organisations can post tenders for free. We check each one before it goes live.',
+                      message: 'Post your organisation\'s tenders here. We check each one before it goes live.',
                       action: 'Post a tender',
                       onAction: () => context.push('/tenders/new'),
                     ),
@@ -506,12 +482,25 @@ class _TenderFormScreenState extends ConsumerState<TenderFormScreen> {
     }
   }
 
+  /// What the employer will be billed, shown before they post.
+  static String _priceNote(MarketSettings? s) {
+    const checked = 'The Vocation SL team checks each tender before it goes live.';
+    if (s == null) return checked;
+    if (s.tenderFree) {
+      final left = s.freePostsLeft > 0 ? ' Launch offer: ${s.freePostsLeft} free posts left (jobs and tenders together).' : '';
+      return '$checked This tender is free for ${s.tenderCompany}.$left';
+    }
+    return '$checked A tender is billed like a job post: ${s.tenderCompany} gets an invoice for '
+        '${gigMoney(s.tenderPrice.round())} + GST when it goes live.';
+  }
+
   String? _required(String? v, {int min = 3}) => (v ?? '').trim().length < min ? 'Required' : null;
 
   @override
   Widget build(BuildContext context) {
     final role = ref.watch(adminRoleProvider).value;
     final isAdmin = role != null && role.level >= 2;
+    final settings = ref.watch(marketSettingsProvider).value;
     return Scaffold(
       appBar: AppBar(title: const Text('Post a tender')),
       body: Form(
@@ -523,8 +512,10 @@ class _TenderFormScreenState extends ConsumerState<TenderFormScreen> {
             children: [
               Text(
                 isAdmin
-                    ? 'You are an admin: this tender can go live straight away.'
-                    : 'Posting a tender is free. The Vocation SL team checks each tender before it goes live.',
+                    ? 'You are an admin: this tender can go live straight away, with no invoice.'
+                    : settings != null && !settings.canPostTender
+                        ? 'Only employers can post tenders. Create your employer account first.'
+                        : _priceNote(settings),
                 style: context.text.bodyMedium?.copyWith(color: context.palette.muted),
               ),
               const SizedBox(height: 16),
@@ -625,7 +616,7 @@ class _TenderFormScreenState extends ConsumerState<TenderFormScreen> {
                 label: isAdmin && _publish ? 'Publish tender' : 'Send for approval',
                 icon: Icons.send_rounded,
                 loading: _saving,
-                onPressed: () => _save(isAdmin),
+                onPressed: !isAdmin && settings != null && !settings.canPostTender ? null : () => _save(isAdmin),
               ),
             ],
           ),
