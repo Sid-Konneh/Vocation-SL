@@ -1,6 +1,7 @@
 New: Mami-Koker
 • Post a paid task, or offer your skills: electrical, plumbing, tailoring, phone repair, carpentry, cleaning, typing, design, tutoring and more.
-• Get offers with prices, choose who you want, agree the details in the chat, and rate each other when the work is done.
+• Get offers with prices, choose who you want, and agree the details in the chat. Send photos, take a photo, share a PDF or record a voice note.
+• Rate each other when the work is done.
 • Vocation SL does not handle payments: you agree the price and pay each other directly. Never pay a fee to get work.
 
 New: Tenders
@@ -8,5 +9,6 @@ New: Tenders
 • Switch on tender alerts to hear about new tenders first. Organisations can post tenders for free.
 
 Also
+• A new bottom bar: Jobs, My jobs, Mami-Koker, Tenders and Profile, with an alerts bell at the top.
 • Job pages now show similar jobs.
 • Bug fixes and improvements.
