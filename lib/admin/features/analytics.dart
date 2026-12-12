@@ -72,7 +72,7 @@ class AdminAnalyticsScreen extends ConsumerWidget {
     final async = ref.watch(adminAnalyticsProvider);
     return EmployerPage(
       title: 'Analytics',
-      subtitle: 'Live figures from the database: who signs up, who comes back, where the jobs and job seekers are, and how jobs perform.',
+      subtitle: 'Live figures from the database: job seekers, jobs, employers, Mami-Koker (tasks, offers, services, messages) and tenders.',
       onRefresh: () async => ref.invalidate(adminAnalyticsProvider),
       actions: [
         OutlinedButton.icon(
@@ -249,6 +249,9 @@ class _Body extends StatelessWidget {
       const SizedBox(height: 16),
       _CompanyTable(rows: _l(emp['list'])),
 
+      // ---- Mami-Koker and tenders -----------------------------------------
+      if (a['market'] is Map) _MarketSections(m: _m(a['market'])),
+
       // ---- Reach and revenue ---------------------------------------------
       _heading(context, 'Reach and revenue'),
       _twoUp([
@@ -280,6 +283,347 @@ class _Body extends StatelessWidget {
       ]),
     ]);
   }
+}
+
+String _sle(Object? v) => v == null ? '—' : 'SLE ${_num(v)}';
+String _hours(Object? v) {
+  if (v is! num) return '—';
+  return v < 48 ? '${v.toStringAsFixed(1)} h' : '${(v / 24).toStringAsFixed(1)} days';
+}
+
+String _date(Object? iso) {
+  final d = DateTime.tryParse('${iso ?? ''}')?.toLocal();
+  return d == null ? '—' : Fmt.dateShort(d);
+}
+
+String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
+const _taskStatus = {'open': 'Open', 'assigned': 'Worker chosen', 'done': 'Done', 'cancelled': 'Cancelled', 'removed': 'Removed'};
+const _serviceStatus = {'active': 'Active', 'paused': 'Paused', 'removed': 'Removed'};
+
+/// Admin → Analytics: Mami-Koker (tasks, offers, services, chats, messages) and tenders,
+/// from admin_market_analytics().
+class _MarketSections extends StatelessWidget {
+  const _MarketSections({required this.m});
+  final Map<String, dynamic> m;
+
+  @override
+  Widget build(BuildContext context) {
+    final mk = _m(m['mami_koker']);
+    final tasks = _m(mk['tasks']);
+    final offers = _m(mk['offers']);
+    final services = _m(mk['services']);
+    final chats = _m(mk['chats']);
+    final msgs = _m(mk['messages']);
+    final reviews = _m(mk['reviews']);
+    final reports = _m(mk['reports']);
+    final t = _m(m['tenders']);
+    final inv = _m(t['invoices']);
+    final taskTotal = _i(tasks['total']);
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      // ---- Mami-Koker ------------------------------------------------------
+      _heading(context, 'Mami-Koker', 'Tasks people post, offers from workers, services workers list, and the chats between them.'),
+      StatGrid(children: [
+        StatTile(label: 'Accepted the rules', value: _num(mk['rules_accepted']), detail: '${_num(mk['rules_accepted_7d'])} this week', icon: Icons.handshake_outlined),
+        StatTile(label: 'Tasks posted', value: _num(taskTotal), detail: '${_num(tasks['new_7d'])} this week · ${_num(tasks['clients'])} people', icon: Icons.task_alt_rounded),
+        StatTile(label: 'Open tasks', value: _num(tasks['open']), detail: '${_num(tasks['open_no_offers'])} with no offer yet', icon: Icons.pending_actions_rounded),
+        StatTile(
+          label: 'No offer after 3 days',
+          value: _num(tasks['open_no_offers_3d']),
+          detail: 'Share these with workers',
+          icon: Icons.hourglass_bottom_rounded,
+          attention: _i(tasks['open_no_offers_3d']) > 0,
+        ),
+        StatTile(label: 'Tasks done', value: _num(tasks['done']), detail: '${_pct(_i(tasks['done']), taskTotal)} of tasks', icon: Icons.verified_outlined),
+        StatTile(label: 'Offers sent', value: _num(offers['total']), detail: '${_num(offers['workers'])} workers · ${_num(offers['new_7d'])} this week', icon: Icons.local_offer_outlined),
+        StatTile(label: 'Services listed', value: _num(services['active']), detail: '${_num(services['workers'])} workers · ${_num(services['new_7d'])} this week', icon: Icons.storefront_outlined),
+        StatTile(label: 'Messages', value: _num(msgs['total']), detail: '${_num(msgs['last_7d'])} this week · ${_num(msgs['senders'])} people', icon: Icons.forum_outlined),
+        StatTile(
+          label: 'Open reports',
+          value: _num(reports['open']),
+          detail: '${_num(reports['resolved'])} resolved',
+          icon: Icons.flag_outlined,
+          attention: _i(reports['open']) > 0,
+        ),
+      ]),
+      const SizedBox(height: 16),
+      _twoUp([
+        SectionCard(
+          title: 'From task to done',
+          child: _Funnel(steps: [
+            ('Tasks posted', taskTotal),
+            ('Got at least one offer', _i(tasks['with_offers'])),
+            ('Worker chosen or done', _i(tasks['assigned']) + _i(tasks['done'])),
+            ('Done', _i(tasks['done'])),
+            ('Rated', _i(reviews['total']) > _i(tasks['done']) ? _i(tasks['done']) : _i(reviews['total'])),
+          ]),
+        ),
+        SectionCard(
+          title: 'Tasks, offers and money',
+          child: Column(children: [
+            _Row('Tasks by status', [
+              for (final k in _taskStatus.keys)
+                if (_i(tasks[k]) > 0) '${_taskStatus[k]} ${_num(tasks[k])}',
+            ].join(' · ').ifEmpty('—')),
+            _Row('Tasks with photos, PDFs or voice notes', _num(tasks['with_files'])),
+            _Row('Typical budget (median)', _sle(tasks['median_budget'])),
+            _Row('Budget of open tasks', _sle(tasks['open_budget_total'])),
+            _Row('Offers: waiting / accepted / declined / withdrawn',
+                '${_num(offers['sent'])} / ${_num(offers['accepted'])} / ${_num(offers['declined'])} / ${_num(offers['withdrawn'])}'),
+            _Row('Typical offer price (median)', _sle(offers['median_price'])),
+            _Row('Value of accepted offers', _sle(offers['accepted_value'])),
+            _Row('Time to first offer (median)', _hours(mk['median_hours_to_first_offer'])),
+            _Row('Time from post to done (median)', _hours(tasks['median_hours_to_done'])),
+            _Row('Ratings', _i(reviews['total']) == 0 ? 'None yet' : '${_num(reviews['total'])} · average ${reviews['average']} of 5 · ${_num(reviews['low'])} low (1–2)'),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('People pay each other directly. These amounts are what was offered, not money through Vocation SL.',
+                  style: context.text.bodySmall?.copyWith(color: context.palette.muted)),
+            ),
+          ]),
+        ),
+        SectionCard(
+          title: 'Services and chats',
+          child: Column(children: [
+            _Row('Services: active / paused / removed', '${_num(services['active'])} / ${_num(services['paused'])} / ${_num(services['removed'])}'),
+            _Row('Active services with a price', '${_num(services['with_price'])} (${_pct(_i(services['with_price']), _i(services['active']))})'),
+            _Row('Active services with photos or files', _num(services['with_files'])),
+            _Row('Chats', '${_num(chats['threads'])} (${_num(chats['new_7d'])} new this week)'),
+            _Row('Chats about a task / a service', '${_num(chats['about_tasks'])} / ${_num(chats['about_services'])}'),
+            _Row('Chats where both sides wrote', '${_num(chats['two_way'])} (${_pct(_i(chats['two_way']), _i(chats['threads']))})'),
+            _Row('Chats active in 7 days', _num(chats['active_7d'])),
+            _Row('Messages (7 / 30 days)', '${_num(msgs['last_7d'])} / ${_num(msgs['last_30d'])}'),
+            _Row('Messages with photos / voice notes / PDFs', '${_num(msgs['photos'])} / ${_num(msgs['voice_notes'])} / ${_num(msgs['pdfs'])}'),
+            _Row('Task alerts on', _num(mk['alerts_on'])),
+            _Row('Mami-Koker notifications (30 days)', _num(mk['alerts_sent_30d'])),
+          ]),
+        ),
+        SectionCard(
+          title: 'Where',
+          child: _l(mk['places']).isEmpty
+              ? Text('Nothing posted yet.', style: context.text.bodyMedium)
+              : Column(children: [
+                  for (final p in _l(mk['places'])) _Row('${p['place']}', '${_num(p['tasks'])} tasks · ${_num(p['services'])} services'),
+                ]),
+        ),
+      ]),
+      _CategoryTable(rows: _l(mk['categories'])),
+      const SizedBox(height: 16),
+      _RecentTasksTable(rows: _l(mk['recent_tasks'])),
+      const SizedBox(height: 16),
+      _RecentServicesTable(rows: _l(mk['recent_services'])),
+
+      // ---- Tenders ---------------------------------------------------------
+      _heading(context, 'Tenders', 'Only employers and admins can post. Employers\' tenders are checked, then invoiced like a job post.'),
+      StatGrid(children: [
+        StatTile(label: 'Live tenders', value: _num(t['live']), detail: '${_num(t['closing_7d'])} close in 7 days', icon: Icons.gavel_rounded),
+        StatTile(
+          label: 'Waiting for approval',
+          value: _num(t['pending']),
+          detail: 'Admin → Tenders',
+          icon: Icons.pending_outlined,
+          attention: _i(t['pending']) > 0,
+        ),
+        StatTile(label: 'Tenders posted', value: _num(t['total']), detail: '${_num(t['new_7d'])} this week · ${_num(t['new_30d'])} in 30 days', icon: Icons.post_add_rounded),
+        StatTile(label: 'From employers / admins', value: '${_num(t['from_employers'])} / ${_num(t['from_admins'])}', detail: '${_num(t['issuers'])} organisations live', icon: Icons.business_outlined),
+        StatTile(label: 'Tender alerts on', value: _num(t['alerts_on']), detail: '${_num(t['alerts_sent_30d'])} sent in 30 days', icon: Icons.notifications_active_outlined),
+        StatTile(label: 'Tender invoices', value: _num(inv['count']), detail: '${_num(inv['free'])} free · ${_sle(inv['paid_total'])} paid', icon: Icons.receipt_long_outlined),
+      ]),
+      const SizedBox(height: 16),
+      SectionCard(
+        title: 'Tenders by type and status',
+        child: Column(children: [
+          for (final e in _m(t['by_category']).entries) _Row(_cap(e.key), _num(e.value)),
+          if (_m(t['by_category']).isEmpty) _Row('By type', '—'),
+          _Row('Closed (date passed)', _num(t['closed'])),
+          _Row('Not approved / removed', '${_num(t['rejected'])} / ${_num(t['removed'])}'),
+          _Row('With a tender document', _num(t['with_document'])),
+          _Row('Invoiced, not yet paid', _sle(inv['unpaid_total'])),
+        ]),
+      ),
+      const SizedBox(height: 16),
+      _TenderTable(rows: _l(t['list'])),
+
+      // ---- Week by week ----------------------------------------------------
+      _heading(context, 'Mami-Koker and tenders week by week', 'The last 12 weeks, Monday to Sunday.'),
+      _MarketWeeklyTable(rows: _l(m['weekly'])),
+    ]);
+  }
+}
+
+extension on String {
+  String ifEmpty(String other) => isEmpty ? other : this;
+}
+
+class _CategoryTable extends StatelessWidget {
+  const _CategoryTable({required this.rows});
+  final List<Map<String, dynamic>> rows;
+
+  @override
+  Widget build(BuildContext context) => TableCard(
+        empty: const Padding(padding: EdgeInsets.all(24), child: Text('No tasks or services yet.')),
+        columns: const [
+          DataColumn(label: Text('Category')),
+          DataColumn(label: Text('Tasks'), numeric: true),
+          DataColumn(label: Text('Open'), numeric: true),
+          DataColumn(label: Text('Done'), numeric: true),
+          DataColumn(label: Text('Offers'), numeric: true),
+          DataColumn(label: Text('Services'), numeric: true),
+          DataColumn(label: Text('')),
+        ],
+        rows: [
+          for (final r in rows)
+            DataRow(cells: [
+              DataCell(Text('${r['category']}', style: const TextStyle(fontWeight: FontWeight.w700))),
+              DataCell(Text(_num(r['tasks']))),
+              DataCell(Text(_num(r['open_tasks']))),
+              DataCell(Text(_num(r['done']))),
+              DataCell(Text(_num(r['offers']))),
+              DataCell(Text(_num(r['services']))),
+              DataCell(
+                _i(r['open_tasks']) > 0 && _i(r['services']) == 0
+                    ? Text('No workers listed', style: context.text.bodySmall?.copyWith(color: AppColors.warning, fontWeight: FontWeight.w700))
+                    : const SizedBox(),
+              ),
+            ]),
+        ],
+      );
+}
+
+DataCell _titleCell(BuildContext context, String title, String sub) => DataCell(ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 300),
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+        Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodySmall?.copyWith(color: context.palette.muted)),
+      ]),
+    ));
+
+String _place(Map<String, dynamic> r) => '${r['location'] ?? ''}'.trim().isEmpty ? '' : ' · ${r['location']}';
+
+class _RecentTasksTable extends StatelessWidget {
+  const _RecentTasksTable({required this.rows});
+  final List<Map<String, dynamic>> rows;
+
+  @override
+  Widget build(BuildContext context) => TableCard(
+        empty: const Padding(padding: EdgeInsets.all(24), child: Text('No tasks yet.')),
+        columns: const [
+          DataColumn(label: Text('Latest tasks')),
+          DataColumn(label: Text('Status')),
+          DataColumn(label: Text('Budget'), numeric: true),
+          DataColumn(label: Text('Offers'), numeric: true),
+          DataColumn(label: Text('Posted')),
+        ],
+        rows: [
+          for (final r in rows)
+            DataRow(cells: [
+              _titleCell(context, '${r['title']}', '${r['category']} · ${r['client_name']}${_place(r)}'),
+              DataCell(Text(_taskStatus['${r['status']}'] ?? '${r['status']}')),
+              DataCell(Text(_sle(r['budget_sle']))),
+              DataCell(Text(
+                _num(r['offers_count']),
+                style: r['status'] == 'open' && _i(r['offers_count']) == 0 ? const TextStyle(color: AppColors.warning, fontWeight: FontWeight.w700) : null,
+              )),
+              DataCell(Text(_date(r['created_at']))),
+            ]),
+        ],
+      );
+}
+
+class _RecentServicesTable extends StatelessWidget {
+  const _RecentServicesTable({required this.rows});
+  final List<Map<String, dynamic>> rows;
+
+  @override
+  Widget build(BuildContext context) => TableCard(
+        empty: const Padding(padding: EdgeInsets.all(24), child: Text('No services yet.')),
+        columns: const [
+          DataColumn(label: Text('Latest services')),
+          DataColumn(label: Text('Status')),
+          DataColumn(label: Text('Price'), numeric: true),
+          DataColumn(label: Text('Chats'), numeric: true),
+          DataColumn(label: Text('Listed')),
+        ],
+        rows: [
+          for (final r in rows)
+            DataRow(cells: [
+              _titleCell(context, '${r['title']}', '${r['category']} · ${r['worker_name']}${_place(r)}'),
+              DataCell(Text(_serviceStatus['${r['status']}'] ?? '${r['status']}')),
+              DataCell(Text(r['price_sle'] == null ? 'Ask' : '${_sle(r['price_sle'])} / ${r['price_unit']}')),
+              DataCell(Text(_num(r['chats']))),
+              DataCell(Text(_date(r['created_at']))),
+            ]),
+        ],
+      );
+}
+
+class _TenderTable extends StatelessWidget {
+  const _TenderTable({required this.rows});
+  final List<Map<String, dynamic>> rows;
+
+  @override
+  Widget build(BuildContext context) => TableCard(
+        empty: const Padding(padding: EdgeInsets.all(24), child: Text('No tenders yet.')),
+        columns: const [
+          DataColumn(label: Text('Latest tenders')),
+          DataColumn(label: Text('Status')),
+          DataColumn(label: Text('Type')),
+          DataColumn(label: Text('Posted by')),
+          DataColumn(label: Text('Closes')),
+          DataColumn(label: Text('Posted')),
+        ],
+        rows: [
+          for (final r in rows)
+            DataRow(cells: [
+              _titleCell(context, '${r['title']}', '${r['issuer']}${r['has_document'] == true ? ' · document attached' : ''}'),
+              DataCell(Text(() {
+                final passed = (DateTime.tryParse('${r['deadline']}')?.isBefore(DateTime.now())) ?? false;
+                return switch ('${r['status']}') {
+                  'pending' => 'Waiting for approval',
+                  'published' => passed ? 'Closed' : 'Live',
+                  'rejected' => 'Not approved',
+                  'removed' => 'Removed',
+                  final s => s,
+                };
+              }())),
+              DataCell(Text(_cap('${r['category']}'))),
+              DataCell(Text(r['company'] == null ? 'Admin (${r['poster_name']})' : '${r['company']}')),
+              DataCell(Text(_date(r['deadline']))),
+              DataCell(Text(_date(r['created_at']))),
+            ]),
+        ],
+      );
+}
+
+class _MarketWeeklyTable extends StatelessWidget {
+  const _MarketWeeklyTable({required this.rows});
+  final List<Map<String, dynamic>> rows;
+
+  @override
+  Widget build(BuildContext context) => TableCard(
+        columns: const [
+          DataColumn(label: Text('Week of')),
+          DataColumn(label: Text('Tasks'), numeric: true),
+          DataColumn(label: Text('Offers'), numeric: true),
+          DataColumn(label: Text('Tasks done'), numeric: true),
+          DataColumn(label: Text('Services'), numeric: true),
+          DataColumn(label: Text('Messages'), numeric: true),
+          DataColumn(label: Text('Tenders'), numeric: true),
+        ],
+        rows: [
+          for (final r in rows.reversed)
+            DataRow(cells: [
+              DataCell(Text(_date(r['week']))),
+              DataCell(Text(_num(r['tasks']))),
+              DataCell(Text(_num(r['offers']))),
+              DataCell(Text(_num(r['done']))),
+              DataCell(Text(_num(r['services']))),
+              DataCell(Text(_num(r['messages']))),
+              DataCell(Text(_num(r['tenders']))),
+            ]),
+        ],
+      );
 }
 
 class _Row extends StatelessWidget {

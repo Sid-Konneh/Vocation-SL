@@ -268,6 +268,50 @@ class DemoAdminBackend implements AdminBackend {
           'unsubscribed': 2, 'employer_reports_last': null},
         'revenue': {'by_status': {'paid': {'count': 6, 'total': 0}}, 'free_postings': 6, 'paid_total': 0, 'unpaid_total': 0, 'draft_total': 0},
         'referrals': {'signedUp': 2},
+        'market': {
+          'mami_koker': {
+            'rules_accepted': 40, 'rules_accepted_7d': 6, 'alerts_on': 110, 'alerts_sent_30d': 80,
+            'tasks': {'total': 12, 'new_7d': 3, 'new_30d': 12, 'open': 5, 'assigned': 2, 'done': 3, 'cancelled': 2, 'removed': 0, 'with_offers': 8,
+              'open_no_offers': 2, 'open_no_offers_3d': 1, 'clients': 9, 'with_files': 4, 'with_budget': 10, 'open_budget_total': 25000,
+              'median_budget': 1500, 'median_hours_to_done': 30},
+            'offers': {'total': 20, 'new_7d': 5, 'sent': 9, 'accepted': 5, 'declined': 4, 'withdrawn': 2, 'workers': 11, 'median_price': 1200, 'accepted_value': 7000},
+            'median_hours_to_first_offer': 4.5,
+            'services': {'total': 15, 'active': 13, 'paused': 2, 'removed': 0, 'new_7d': 4, 'workers': 12, 'with_price': 8, 'with_files': 5},
+            'chats': {'threads': 18, 'new_7d': 6, 'about_tasks': 10, 'about_services': 8, 'two_way': 12, 'active_7d': 7},
+            'messages': {'total': 140, 'last_7d': 40, 'last_30d': 140, 'senders': 25, 'photos': 12, 'voice_notes': 6, 'pdfs': 2},
+            'reviews': {'total': 4, 'average': 4.5, 'low': 0},
+            'reports': {'open': 1, 'resolved': 2},
+            'categories': [
+              {'category': 'Plumbing', 'tasks': 4, 'open_tasks': 2, 'done': 1, 'offers': 7, 'services': 3},
+              {'category': 'Electrical', 'tasks': 3, 'open_tasks': 1, 'done': 1, 'offers': 6, 'services': 4},
+            ],
+            'places': [{'place': 'Freetown', 'tasks': 8, 'services': 9}, {'place': 'Bo', 'tasks': 4, 'services': 4}],
+            'recent_tasks': [
+              {'title': 'Fix a leaking pipe', 'category': 'Plumbing', 'status': 'open', 'client_name': 'Sample client', 'budget_sle': 800,
+                'offers_count': 2, 'location': 'Freetown', 'created_at': DateTime.now().toIso8601String()},
+            ],
+            'recent_services': [
+              {'title': 'House wiring', 'category': 'Electrical', 'status': 'active', 'worker_name': 'Sample worker', 'price_sle': 500,
+                'price_unit': 'job', 'location': 'Bo', 'chats': 3, 'created_at': DateTime.now().toIso8601String()},
+            ],
+          },
+          'tenders': {
+            'alerts_on': 110, 'alerts_sent_30d': 220, 'total': 4, 'new_7d': 1, 'new_30d': 4, 'pending': 1, 'live': 2, 'closed': 1,
+            'closing_7d': 1, 'rejected': 0, 'removed': 0, 'from_employers': 2, 'from_admins': 2, 'issuers': 3, 'with_document': 2,
+            'by_category': {'goods': 2, 'services': 2},
+            'invoices': {'count': 2, 'free': 2, 'paid_total': 0, 'unpaid_total': 0},
+            'list': [
+              {'title': 'Supply of office furniture', 'issuer': 'Sample NGO', 'category': 'goods', 'status': 'published',
+                'deadline': DateTime.now().add(const Duration(days: 10)).toIso8601String(), 'created_at': DateTime.now().toIso8601String(),
+                'poster_name': 'Sample', 'company': 'Sample NGO', 'has_document': true},
+            ],
+          },
+          'weekly': [
+            for (var i = 0; i < 12; i++)
+              {'week': DateTime.now().subtract(Duration(days: 7 * (11 - i))).toIso8601String().substring(0, 10), 'tasks': i % 3, 'offers': i % 4,
+                'done': i % 2, 'services': i % 3, 'messages': 3 * i, 'tenders': i % 2},
+          ],
+        },
       };
 
   @override

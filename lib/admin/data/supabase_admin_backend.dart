@@ -33,7 +33,16 @@ class SupabaseAdminBackend implements AdminBackend {
   }
 
   @override
-  Future<Map<String, dynamic>> analytics() => guardSupabase(() async => Map<String, dynamic>.from(await _client.rpc('admin_analytics') as Map));
+  Future<Map<String, dynamic>> analytics() => guardSupabase(() async {
+        final results = await Future.wait([
+          _client.rpc('admin_analytics'),
+          // Mami-Koker and tenders (supabase/admin_market_analytics.sql); the page still loads without it.
+          _client.rpc('admin_market_analytics').then<Object?>((v) => v).catchError((Object _) => null),
+        ]);
+        final a = Map<String, dynamic>.from(results[0] as Map);
+        if (results[1] is Map) a['market'] = Map<String, dynamic>.from(results[1] as Map);
+        return a;
+      });
 
   @override
   Future<AdminRole?> myRole() async {
