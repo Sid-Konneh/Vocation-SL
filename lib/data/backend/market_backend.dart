@@ -61,7 +61,11 @@ abstract interface class MarketBackend {
   Future<GigThread> thread(String id);
   Future<GigThread?> threadForTask(String taskId, String workerId);
   Future<List<GigMessage>> messages(String threadId);
-  Future<void> sendMessage(String threadId, String body);
+  Future<void> sendMessage(String threadId, String body, {List<GigAttachment> attachments = const []});
+
+  /// Uploads a photo, PDF or voice note into the user's own folder and returns
+  /// it ready to attach (with a link to show it straight away).
+  Future<GigAttachment> uploadGigFile(Uint8List bytes, String name, GigFileKind kind, {required String contentType, int? durationMs});
 
   // ---- Reputation and safety -----------------------------------------------
   Future<GigUserSummary> userSummary(String userId);
@@ -107,6 +111,19 @@ class SupabaseMarketBackend implements MarketBackend {
     final id = currentUserId;
     if (id == null) throw const AuthException('Please sign in again.');
     return id;
+  }
+
+  /// Adds short-lived links to private files (the gig-files bucket).
+  Future<List<List<GigAttachment>>> _sign(List<List<GigAttachment>> groups) async {
+    final paths = {for (final g in groups) for (final a in g) a.path}.toList();
+    if (paths.isEmpty) return groups;
+    try {
+      final signed = await _client.storage.from('gig-files').createSignedUrlsResult(paths, 3600);
+      final urls = {for (final x in signed) if (x is sb.SignedUrlSuccess) x.path: x.signedUrl};
+      return [for (final g in groups) [for (final a in g) a.withUrl(urls[a.path] ?? '')]];
+    } catch (_) {
+      return groups;
+    }
   }
 
   // ---- Settings ------------------------------------------------------------
@@ -175,7 +192,10 @@ class SupabaseMarketBackend implements MarketBackend {
       });
 
   @override
-  Future<GigTask> task(String id) => _guard(() async => GigTask.fromJson(await _client.from('gig_tasks').select().eq('id', id).single()));
+  Future<GigTask> task(String id) => _guard(() async {
+        final t = GigTask.fromJson(await _client.from('gig_tasks').select().eq('id', id).single());
+        return t.attachments.isEmpty ? t : t.withAttachments((await _sign([t.attachments])).first);
+      });
 
   @override
   Future<GigTask> postTask(GigTask t) => _guard(() async {
@@ -233,8 +253,10 @@ class SupabaseMarketBackend implements MarketBackend {
       });
 
   @override
-  Future<GigService> service(String id) =>
-      _guard(() async => GigService.fromJson(await _client.from('gig_services').select().eq('id', id).single()));
+  Future<GigService> service(String id) => _guard(() async {
+        final s = GigService.fromJson(await _client.from('gig_services').select().eq('id', id).single());
+        return s.attachments.isEmpty ? s : s.withAttachments((await _sign([s.attachments])).first);
+      });
 
   @override
   Future<GigService> saveService(GigService s) => _guard(() async {
@@ -269,12 +291,26 @@ class SupabaseMarketBackend implements MarketBackend {
   @override
   Future<List<GigMessage>> messages(String threadId) => _guard(() async {
         final rows = await _client.from('gig_messages').select().eq('thread_id', threadId).order('created_at').limit(500);
-        return rows.map(GigMessage.fromJson).toList();
+        final list = rows.map(GigMessage.fromJson).toList();
+        final signed = await _sign([for (final m in list) m.attachments]);
+        return [for (var i = 0; i < list.length; i++) list[i].attachments.isEmpty ? list[i] : list[i].withAttachments(signed[i])];
       });
 
   @override
-  Future<void> sendMessage(String threadId, String body) =>
-      _guard(() => _client.from('gig_messages').insert({'thread_id': threadId, 'body': body.trim()}));
+  Future<void> sendMessage(String threadId, String body, {List<GigAttachment> attachments = const []}) => _guard(() => _client
+      .from('gig_messages')
+      .insert({'thread_id': threadId, 'body': body.trim(), 'attachments': [for (final a in attachments) a.toJson()]}));
+
+  @override
+  Future<GigAttachment> uploadGigFile(Uint8List bytes, String name, GigFileKind kind, {required String contentType, int? durationMs}) =>
+      _guard(() async {
+        if (bytes.length > 6 * 1024 * 1024) throw const ValidationException('Files must be 6 MB or smaller.');
+        final safe = name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+        final path = '${_uid()}/${DateTime.now().millisecondsSinceEpoch}-${_uuid.v4().substring(0, 8)}-$safe';
+        await _client.storage.from('gig-files').uploadBinary(path, bytes, fileOptions: sb.FileOptions(contentType: contentType, upsert: false));
+        final a = GigAttachment(kind: kind, path: path, name: name, size: bytes.length, durationMs: durationMs);
+        return (await _sign([[a]])).first.first;
+      });
 
   // ---- Reputation and safety -----------------------------------------------
   @override
@@ -448,6 +484,7 @@ class DemoMarketBackend implements MarketBackend {
       location: t.remote ? '' : t.location,
       remote: t.remote,
       neededBy: t.neededBy,
+      attachments: t.attachments,
     );
     tasks.add(row);
     return row;
@@ -627,12 +664,19 @@ class DemoMarketBackend implements MarketBackend {
   Future<List<GigMessage>> messages(String threadId) async => messagesList.where((m) => m.threadId == threadId).toList();
 
   @override
-  Future<void> sendMessage(String threadId, String body) async {
+  Future<GigAttachment> uploadGigFile(Uint8List bytes, String name, GigFileKind kind, {required String contentType, int? durationMs}) async {
+    if (bytes.length > 6 * 1024 * 1024) throw const ValidationException('Files must be 6 MB or smaller.');
+    return GigAttachment(kind: kind, path: '$userId/${_id('file')}-$name', name: name, size: bytes.length, durationMs: durationMs);
+  }
+
+  @override
+  Future<void> sendMessage(String threadId, String body, {List<GigAttachment> attachments = const []}) async {
     final t = await thread(threadId);
     if (t.clientId != userId && t.workerId != userId) throw const ValidationException('You can\'t do that.');
-    if (body.trim().isEmpty) return;
+    if (body.trim().isEmpty && attachments.isEmpty) return;
+    if (attachments.length > GigAttachment.maxPerItem) throw const ValidationException('You can add up to 5 files.');
     _scam(body);
-    messagesList.add(GigMessage(id: _id('msg'), threadId: threadId, senderId: userId, body: body.trim(), createdAt: DateTime.now()));
+    messagesList.add(GigMessage(id: _id('msg'), threadId: threadId, senderId: userId, body: body.trim(), createdAt: DateTime.now(), attachments: attachments));
     final i = threadsList.indexWhere((x) => x.id == threadId);
     threadsList[i] = GigThread(
       id: t.id,
@@ -642,7 +686,9 @@ class DemoMarketBackend implements MarketBackend {
       workerId: t.workerId,
       clientName: t.clientName,
       workerName: t.workerName,
-      lastMessage: body.trim(),
+      lastMessage: body.trim().isNotEmpty
+          ? body.trim()
+          : (attachments.any((a) => a.kind == GigFileKind.audio) ? '🎤 Voice note' : (attachments.any((a) => a.kind == GigFileKind.image) ? '📷 Photo' : '📎 PDF')),
       lastMessageAt: DateTime.now(),
     );
   }

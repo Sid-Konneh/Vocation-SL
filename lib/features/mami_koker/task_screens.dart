@@ -10,6 +10,7 @@ import '../../providers/market_providers.dart';
 import '../../providers/session_providers.dart';
 import '../../widgets/common.dart';
 import '../../widgets/states.dart';
+import 'attachments.dart';
 import 'mami_koker_screen.dart';
 
 final _digits = FilteringTextInputFormatter.digitsOnly;
@@ -115,6 +116,7 @@ class _GigTaskFormScreenState extends ConsumerState<GigTaskFormScreen> {
   String _location = '';
   bool _remote = false;
   DateTime? _neededBy;
+  List<GigAttachment> _files = const [];
   bool _saving = false;
 
   @override
@@ -151,6 +153,7 @@ class _GigTaskFormScreenState extends ConsumerState<GigTaskFormScreen> {
             location: _location,
             remote: _remote,
             neededBy: _neededBy,
+            attachments: _files,
           ));
       refreshGigs(ref);
       if (!mounted) return;
@@ -231,6 +234,8 @@ class _GigTaskFormScreenState extends ConsumerState<GigTaskFormScreen> {
                   },
                 ),
                 const SizedBox(height: 8),
+                GigAttachmentEditor(files: _files, onChanged: (f) => setState(() => _files = f), label: 'Add a photo, PDF or voice note'),
+                const SizedBox(height: 12),
                 Text('Don\'t put your phone number here. You can share it in the chat with the person you choose.',
                     style: context.text.bodySmall?.copyWith(color: context.palette.muted)),
                 const SizedBox(height: 20),
@@ -326,6 +331,7 @@ class GigTaskDetailsScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   SelectableText(t.description, style: context.text.bodyLarge),
+                  if (t.attachments.isNotEmpty) ...[const SizedBox(height: 12), GigAttachmentList(files: t.attachments)],
                   const SizedBox(height: 20),
                   if (isClient)
                     _ClientPanel(task: t, offers: offers, run: (a, d) => _run(context, ref, a, d))

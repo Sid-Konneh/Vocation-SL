@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../admin/admin_providers.dart';
+import '../core/platform/app_layout.dart';
 import '../core/theme/app_theme.dart';
 import '../features/auth/role_choice_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
@@ -10,6 +11,7 @@ import '../features/profile/sign_out.dart';
 import '../models/models.dart';
 import '../widgets/states.dart';
 import '../widgets/vocation_logo.dart';
+import '../widgets/alerts_bell.dart';
 import 'features/company/company_screens.dart';
 import 'providers.dart';
 
@@ -30,10 +32,13 @@ const _items = [
   _Item('Company info & how to pay', Icons.account_balance_outlined, Icons.account_balance_rounded),
   _Item('Invoices', Icons.receipt_long_outlined, Icons.receipt_long_rounded),
   _Item('Find talent', Icons.person_search_outlined, Icons.person_search_rounded),
+  _Item('Mami-Koker', Icons.handshake_outlined, Icons.handshake_rounded),
+  _Item('Tenders', Icons.gavel_outlined, Icons.gavel_rounded),
 ];
 
-/// Phone bottom bar shows these branches, plus "More" for the rest.
-const _phoneBranches = [0, 2, 3];
+/// Phone bottom bar shows these branches; the rest are in the menu the
+/// Dashboard opens (see [EmployerMenu]).
+const _phoneBranches = [0, 2, 3, 8, 9];
 
 /// Gate + navigation: shows company setup until the user has a company.
 class EmployerShell extends ConsumerWidget {
@@ -82,12 +87,13 @@ class EmployerShell extends ConsumerWidget {
       return Badge(label: Text(toReview > 99 ? '99+' : '$toReview'), backgroundColor: AppColors.danger, child: base);
     }
 
-    if (context.isWide) {
+    if (AppLayout.useSidebar) {
+      final compact = AppLayout.compactSidebar(context);
       return Scaffold(
         body: Row(
           children: [
             SizedBox(
-              width: 256,
+              width: compact ? 76 : 256,
               child: SafeArea(
                 right: false,
                 // Scrolls on short windows so the bottom items (Sign out) stay reachable.
@@ -103,11 +109,14 @@ class EmployerShell extends ConsumerWidget {
                             children: [
                               Padding(
                                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-                                child: Align(alignment: Alignment.centerLeft, child: VocationLogo(size: 32)),
+                                child: Align(
+                                  alignment: compact ? Alignment.center : Alignment.centerLeft,
+                                  child: compact ? const VocationMark(size: 32) : const VocationLogo(size: 32),
+                                ),
                               ),
                               Padding(
                                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
-                                child: Text('for Employers', style: context.text.labelLarge?.copyWith(color: context.palette.muted)),
+                                child: compact ? const SizedBox.shrink() : Text('for Employers', style: context.text.labelLarge?.copyWith(color: context.palette.muted)),
                               ),
                               for (var i = 0; i < _items.length; i++)
                                 _NavRow(
@@ -128,16 +137,10 @@ class EmployerShell extends ConsumerWidget {
                                   onTap: () => context.go('/admin'),
                                 ),
                               _NavRow(
-                                icon: const Icon(Icons.handshake_outlined),
-                                label: 'Mami-Koker',
-                                semantics: 'Mami-Koker: tasks and services',
-                                onTap: () => context.push('/mami-koker'),
-                              ),
-                              _NavRow(
-                                icon: const Icon(Icons.gavel_rounded),
-                                label: 'Tenders',
-                                semantics: 'Tenders',
-                                onTap: () => context.push('/tenders'),
+                                icon: const AlertsBellIcon(),
+                                label: 'Alerts',
+                                semantics: 'Alerts',
+                                onTap: () => context.push('/alerts'),
                               ),
                               _NavRow(
                                 icon: const Icon(Icons.swap_horiz_rounded),
@@ -191,31 +194,25 @@ class EmployerShell extends ConsumerWidget {
               ),
             ),
             const VerticalDivider(width: 1),
-            Expanded(child: shell),
+            Expanded(child: EmployerMenu(open: () => _showMore(context, ref), child: shell)),
           ],
         ),
       );
     }
 
+    // Pages opened from the menu keep Dashboard highlighted.
     final phoneIndex = _phoneBranches.indexOf(shell.currentIndex);
     return Scaffold(
-      body: shell,
+      body: EmployerMenu(open: () => _showMore(context, ref), child: shell),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: context.palette.border)),
         ),
         child: NavigationBar(
-          selectedIndex: phoneIndex < 0 ? _phoneBranches.length : phoneIndex,
-          onDestinationSelected: (i) {
-            if (i < _phoneBranches.length) {
-              _go(_phoneBranches[i]);
-            } else {
-              _showMore(context, ref);
-            }
-          },
+          selectedIndex: phoneIndex < 0 ? 0 : phoneIndex,
+          onDestinationSelected: (i) => _go(_phoneBranches[i]),
           destinations: [
             for (final b in _phoneBranches) NavigationDestination(icon: icon(b, false), selectedIcon: icon(b, true), label: b == 2 ? 'Jobs' : _items[b].label),
-            const NavigationDestination(icon: Icon(Icons.more_horiz_rounded), label: 'More'),
           ],
         ),
       ),
@@ -251,19 +248,11 @@ class EmployerShell extends ConsumerWidget {
                 },
               ),
             ListTile(
-              leading: const Icon(Icons.handshake_outlined),
-              title: const Text('Mami-Koker'),
+              leading: const AlertsBellIcon(),
+              title: const Text('Alerts'),
               onTap: () {
                 Navigator.pop(sheet);
-                context.push('/mami-koker');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.gavel_rounded),
-              title: const Text('Tenders'),
-              onTap: () {
-                Navigator.pop(sheet);
-                context.push('/tenders');
+                context.push('/alerts');
               },
             ),
             ListTile(
@@ -339,7 +328,34 @@ class _NavRow extends StatelessWidget {
   final bool selected;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => AppLayout.compactSidebar(context)
+      ? Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Tooltip(
+            message: label,
+            child: Semantics(
+              button: true,
+              selected: selected,
+              label: semantics,
+              excludeSemantics: true,
+              child: Material(
+                color: selected ? context.colors.primaryContainer : Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  onTap: onTap,
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    height: 48,
+                    child: Center(
+                      child: IconTheme(data: IconThemeData(color: selected ? context.colors.primary : context.palette.muted, size: 24), child: icon),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        )
+      : Padding(
     padding: const EdgeInsets.only(bottom: 4),
     child: Semantics(
       button: true,
@@ -378,4 +394,16 @@ class _NavRow extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Lets pages inside the employer shell open the menu (company, invoices,
+/// insights, find talent, settings) that phones reach from the Dashboard.
+class EmployerMenu extends InheritedWidget {
+  const EmployerMenu({super.key, required this.open, required super.child});
+  final VoidCallback open;
+
+  static EmployerMenu? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<EmployerMenu>();
+
+  @override
+  bool updateShouldNotify(EmployerMenu oldWidget) => false;
 }

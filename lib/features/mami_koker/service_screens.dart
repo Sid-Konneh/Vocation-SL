@@ -12,6 +12,7 @@ import '../../providers/market_providers.dart';
 import '../../providers/session_providers.dart';
 import '../../widgets/common.dart';
 import '../../widgets/states.dart';
+import 'attachments.dart';
 import 'mami_koker_screen.dart';
 import 'task_screens.dart';
 
@@ -37,6 +38,7 @@ class _GigServiceFormScreenState extends ConsumerState<GigServiceFormScreen> {
   String _location = '';
   bool _remote = false;
   GigServiceStatus _status = GigServiceStatus.active;
+  List<GigAttachment> _files = const [];
   bool _loading = false;
   bool _saving = false;
 
@@ -56,6 +58,7 @@ class _GigServiceFormScreenState extends ConsumerState<GigServiceFormScreen> {
           _location = s.location;
           _remote = s.remote;
           _status = s.status == GigServiceStatus.paused ? GigServiceStatus.paused : GigServiceStatus.active;
+          _files = s.attachments;
           _loading = false;
         });
       }, onError: (Object e) {
@@ -97,6 +100,7 @@ class _GigServiceFormScreenState extends ConsumerState<GigServiceFormScreen> {
             location: _location,
             remote: _remote,
             status: _status,
+            attachments: _files,
           ));
       refreshGigs(ref);
       ref.invalidate(gigServiceProvider(s.id));
@@ -176,6 +180,8 @@ class _GigServiceFormScreenState extends ConsumerState<GigServiceFormScreen> {
                         onChanged: (v) => setState(() => _remote = v ?? false),
                         title: const Text('I can work remotely'),
                       ),
+                      const SizedBox(height: 8),
+                      GigAttachmentEditor(files: _files, onChanged: (f) => setState(() => _files = f), label: 'Add photos of your work, a PDF or a voice note'),
                       if (widget.serviceId != null)
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
@@ -239,6 +245,7 @@ class GigServiceDetailsScreen extends ConsumerWidget {
               InfoRow(icon: Icons.place_outlined, label: 'Works in', value: s.place),
               const SizedBox(height: 12),
               SelectableText(s.description, style: context.text.bodyLarge),
+              if (s.attachments.isNotEmpty) ...[const SizedBox(height: 12), GigAttachmentList(files: s.attachments)],
               const SizedBox(height: 20),
               _PersonCard(userId: s.workerId),
               const SizedBox(height: 16),
@@ -417,6 +424,23 @@ class _GigChatScreenState extends ConsumerState<GigChatScreen> {
     super.dispose();
   }
 
+  Future<void> _attach() async {
+    if (_sending) return;
+    final a = await addGigAttachment(context, ref);
+    if (a == null || !mounted) return;
+    setState(() => _sending = true);
+    try {
+      await ref.read(marketBackendProvider).sendMessage(widget.threadId, _text.text.trim(), attachments: [a]);
+      _text.clear();
+      ref.invalidate(gigMessagesProvider(widget.threadId));
+      ref.invalidate(gigThreadsProvider);
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
   Future<void> _send() async {
     final body = _text.text.trim();
     if (body.isEmpty || _sending) return;
@@ -497,7 +521,9 @@ class _GigChatScreenState extends ConsumerState<GigChatScreen> {
                               borderRadius: BorderRadius.circular(16),
                             ),
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              SelectableText(m.body),
+                              if (m.attachments.isNotEmpty) GigAttachmentList(files: m.attachments, compact: true),
+                              if (m.attachments.isNotEmpty && m.body.isNotEmpty) const SizedBox(height: 6),
+                              if (m.body.isNotEmpty) SelectableText(m.body),
                               const SizedBox(height: 4),
                               Text(Fmt.ago(m.createdAt), style: context.text.labelSmall?.copyWith(color: context.palette.muted)),
                             ]),
@@ -513,6 +539,7 @@ class _GigChatScreenState extends ConsumerState<GigChatScreen> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 4, 8, 8),
             child: Row(children: [
+              IconButton(tooltip: 'Add a photo, PDF or voice note', onPressed: _sending ? null : _attach, icon: const Icon(Icons.attach_file_rounded)),
               Expanded(
                 child: TextField(
                   controller: _text,

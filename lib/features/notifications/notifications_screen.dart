@@ -94,7 +94,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       JobSource.noteFromNotification(n.jobId!, n.type);
       context.push('/job/${n.jobId}');
     } else if (n.type == NotificationType.savedSearch) {
-      context.go('/saved');
+      context.go('/my-jobs?tab=2');
     }
   }
 
@@ -106,6 +106,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        // Opened straight from a phone alert there is nothing to go back to.
+        leading: context.canPop() ? null : IconButton(tooltip: 'Home', icon: const Icon(Icons.home_outlined), onPressed: () => context.go('/')),
         title: const Text('Alerts'),
         actions: [
           if (unread > 0)

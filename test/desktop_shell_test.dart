@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
+import 'package:vocation_sl/core/platform/app_layout.dart';
 import 'package:vocation_sl/app.dart';
 import 'package:vocation_sl/core/dev_settings.dart';
 import 'package:vocation_sl/core/network/connectivity_service.dart';
@@ -46,6 +47,9 @@ void main() {
 
   testWidgets('desktop sidebar shows icon and label rows, About and Sign out', (tester) async {
     tester.view.physicalSize = const Size(1280, 800);
+    // A desktop browser: the web app navigates with the sidebar.
+    AppLayout.sidebarOverride = true;
+    addTearDown(() => AppLayout.sidebarOverride = null);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
@@ -67,8 +71,8 @@ void main() {
     await tester.tap(find.text('Continue with demo account'));
     await waitFor(tester, find.text('Find your next role'));
 
-    // Sidebar items: icon and label on one row, full "Applications" label.
-    for (final label in ['Jobs', 'Saved', 'Applications', 'Alerts', 'Profile', 'About', 'Sign out']) {
+    // Sidebar items: icon and label on one row; Mami-Koker and Tenders are tabs, Alerts sits below.
+    for (final label in ['Jobs', 'My jobs', 'Mami-Koker', 'Tenders', 'Profile', 'Alerts', 'About', 'Sign out']) {
       expect(find.text(label), findsWidgets, reason: label);
     }
     expect(find.byType(NavigationBar), findsNothing);
@@ -78,7 +82,7 @@ void main() {
     expect((labelRect.center.dy - iconRect.center.dy).abs(), lessThan(4), reason: 'icon and label share a row');
 
     // Sidebar navigation switches tabs.
-    await tester.tap(find.text('Applications').first);
+    await tester.tap(find.text('My jobs').first);
     await waitFor(tester, find.textContaining('Interviews ('));
 
     // About page with support email.

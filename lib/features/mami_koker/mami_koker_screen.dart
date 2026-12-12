@@ -7,6 +7,7 @@ import '../../core/utils/formatters.dart';
 import '../../models/models.dart';
 import '../../providers/market_providers.dart';
 import '../../widgets/common.dart';
+import '../../widgets/alerts_bell.dart';
 import '../../widgets/states.dart';
 
 /// The Mami-Koker rules, shown once before a user posts, offers or messages.
@@ -198,6 +199,7 @@ class _MamiKokerScreenState extends ConsumerState<MamiKokerScreen> with SingleTi
         title: const Text('Mami-Koker'),
         actions: [
           IconButton(tooltip: 'Rules and safety', icon: const Icon(Icons.shield_outlined), onPressed: () => _showRules(context)),
+          const AlertsBell(),
         ],
         bottom: TabBar(controller: _tabs, tabs: const [Tab(text: 'Tasks'), Tab(text: 'Services'), Tab(text: 'My activity')]),
       ),

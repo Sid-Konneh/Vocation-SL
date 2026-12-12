@@ -14,6 +14,7 @@ import '../../providers/core_providers.dart';
 import '../../providers/session_providers.dart';
 import '../../services/cv_pdf.dart';
 import '../../widgets/common.dart';
+import '../../widgets/alerts_bell.dart';
 import '../../widgets/market_shortcuts.dart';
 import '../../widgets/document_viewer.dart';
 import 'cv_autofill.dart';
@@ -30,6 +31,7 @@ class ProfileScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Profile'),
         actions: [
+          const AlertsBell(),
           IconButton(tooltip: 'Settings', onPressed: () => context.push('/settings'), icon: const Icon(Icons.settings_outlined)),
         ],
       ),

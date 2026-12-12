@@ -12,6 +12,7 @@ import '../../models/models.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/market_providers.dart';
 import '../../widgets/common.dart';
+import '../../widgets/alerts_bell.dart';
 import '../../widgets/states.dart';
 
 IconData tenderIcon(TenderCategory c) => switch (c) {
@@ -43,6 +44,7 @@ class _TendersScreenState extends ConsumerState<TendersScreen> {
         title: const Text('Tenders'),
         actions: [
           IconButton(tooltip: 'My tenders', icon: const Icon(Icons.folder_open_outlined), onPressed: () => context.push('/tenders/mine')),
+          const AlertsBell(),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(

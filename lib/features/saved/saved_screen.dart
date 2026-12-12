@@ -9,6 +9,8 @@ import '../../providers/user_data_providers.dart';
 import '../../widgets/common.dart';
 import '../../widgets/skeletons.dart';
 import '../../widgets/states.dart';
+import '../../widgets/alerts_bell.dart';
+import '../applications/applications_screen.dart';
 import '../jobs/job_list_sliver.dart';
 import 'new_alert_sheet.dart';
 
@@ -21,6 +23,7 @@ class SavedScreen extends StatelessWidget {
         child: Scaffold(
           appBar: AppBar(
             title: const Text('Saved'),
+            actions: const [AlertsBell()],
             bottom: const TabBar(tabs: [Tab(text: 'Jobs'), Tab(text: 'Searches & alerts')]),
           ),
           body: const TabBarView(children: [_SavedJobs(), _SavedSearches()]),
@@ -183,4 +186,31 @@ class _AlertCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// My jobs: the applications a job seeker sent, the jobs they saved and their
+/// saved searches, in one tab of the bottom bar.
+class SeekerMyJobsScreen extends StatelessWidget {
+  const SeekerMyJobsScreen({super.key, this.initialTab = 0});
+
+  /// 0 Applied, 1 Saved jobs, 2 Searches & alerts.
+  final int initialTab;
+
+  @override
+  Widget build(BuildContext context) => DefaultTabController(
+        length: 3,
+        initialIndex: initialTab.clamp(0, 2),
+        child: Scaffold(
+          appBar: AppBar(
+            title: const Text('My jobs'),
+            actions: const [AlertsBell()],
+            bottom: const TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
+              Tab(text: 'Applied'),
+              Tab(text: 'Saved jobs'),
+              Tab(text: 'Searches & alerts'),
+            ]),
+          ),
+          body: const TabBarView(children: [ApplicationsScreen(embedded: true), _SavedJobs(), _SavedSearches()]),
+        ),
+      );
 }

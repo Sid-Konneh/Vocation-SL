@@ -26,7 +26,6 @@ import '../../employer/features/talent/talent_search_screen.dart';
 import '../../features/about/about_screen.dart';
 import '../../features/about/site_page_screen.dart';
 import '../../features/applications/application_detail_screen.dart';
-import '../../features/applications/applications_screen.dart';
 import '../../features/apply/apply_flow_screen.dart';
 import '../../features/apply/apply_success_screen.dart';
 import '../../features/auth/login_screen.dart';
@@ -91,7 +90,7 @@ GoRoute _pushed(String path, Widget Function(GoRouterState s) build, {List<Route
     );
 
 /// Pages both kinds of user can open.
-const _shared = ['/tenders', '/mami-koker', '/about', '/welcome/','/settings/password', '/choose-role', '/account/delete', '/pages/', '/suspended', '/admin', '/r/', '/support'];
+const _shared = ['/tenders/', '/mami-koker/', '/alerts', '/about', '/welcome/','/settings/password', '/choose-role', '/account/delete', '/pages/', '/suspended', '/admin', '/r/', '/support'];
 
 /// A shared job link opened while signed out; reopened after sign-in.
 const _pendingLinkKey = 'pending_link';
@@ -143,6 +142,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       final suspended = ref.read(suspendedProvider).value ?? false;
       if (suspended && !loc.startsWith('/suspended') && !loc.startsWith('/pages/') && !loc.startsWith('/account/delete')) return '/suspended';
       if (!suspended && loc.startsWith('/suspended')) return homeFor(role);
+      // Employers open Tenders and Mami-Koker as tabs of their own bar.
+      if (role == UserRole.employer && (loc == '/tenders' || loc == '/mami-koker')) {
+        return Uri(path: '/employer$loc', queryParameters: state.uri.queryParameters.isEmpty ? null : state.uri.queryParameters).toString();
+      }
       if (_shared.any(loc.startsWith)) return null;
       if (role == null) return '/choose-role';
       final inEmployer = loc.startsWith('/employer');
@@ -161,12 +164,20 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, shell) => HomeShell(shell: shell),
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: '/jobs', builder: (c, s) => const HomeScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/saved', builder: (c, s) => const SavedScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/applications', builder: (c, s) => const ApplicationsScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/alerts', builder: (c, s) => const NotificationsScreen())]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/my-jobs', builder: (c, s) => SeekerMyJobsScreen(initialTab: int.tryParse(s.uri.queryParameters['tab'] ?? '') ?? 0)),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/mami-koker', builder: (c, s) => MamiKokerScreen(initialTab: int.tryParse(s.uri.queryParameters['tab'] ?? '') ?? 0)),
+          ]),
+          StatefulShellBranch(routes: [GoRoute(path: '/tenders', builder: (c, s) => const TendersScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (c, s) => const ProfileScreen())]),
         ],
       ),
+      // Old tab addresses (links in alerts, older app versions).
+      GoRoute(path: '/saved', redirect: (c, s) => '/my-jobs?tab=1'),
+      GoRoute(path: '/applications', redirect: (c, s) => '/my-jobs?tab=0'),
+      _pushed('/alerts', (s) => const NotificationsScreen()),
       _pushed('/search', (s) => SearchScreen(initialFilter: s.extra is JobFilter ? s.extra as JobFilter : null)),
       _pushed('/job/:id', (s) => JobDetailsScreen(jobId: s.pathParameters['id']!), routes: [
         GoRoute(
@@ -197,6 +208,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [GoRoute(path: '/employer/how-to-pay', builder: (c, s) => const HowToPayScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/employer/invoices', builder: (c, s) => const EmployerInvoicesScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/employer/talent', builder: (c, s) => const TalentSearchScreen())]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/employer/mami-koker', builder: (c, s) => MamiKokerScreen(initialTab: int.tryParse(s.uri.queryParameters['tab'] ?? '') ?? 0)),
+          ]),
+          StatefulShellBranch(routes: [GoRoute(path: '/employer/tenders', builder: (c, s) => const TendersScreen())]),
         ],
       ),
       _pushed('/employer/jobs/:id/report', (s) => JobReportScreen(jobId: s.pathParameters['id']!)),
@@ -210,11 +225,9 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       // ---- Shared -----------------------------------------------------------
       // Tenders and Mami-Koker are for everyone: job seekers and employers.
-      _pushed('/tenders', (s) => const TendersScreen()),
       _pushed('/tenders/new', (s) => const TenderFormScreen()),
       _pushed('/tenders/mine', (s) => const MyTendersScreen()),
       _pushed('/tenders/:id', (s) => TenderDetailsScreen(tenderId: s.pathParameters['id']!)),
-      _pushed('/mami-koker', (s) => MamiKokerScreen(initialTab: int.tryParse(s.uri.queryParameters['tab'] ?? '') ?? 0)),
       _pushed('/mami-koker/task/new', (s) => const GigTaskFormScreen()),
       _pushed('/mami-koker/task/:id', (s) => GigTaskDetailsScreen(taskId: s.pathParameters['id']!)),
       _pushed('/mami-koker/service/new', (s) => const GigServiceFormScreen()),

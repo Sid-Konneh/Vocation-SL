@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vocation_sl/core/platform/app_layout.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:vocation_sl/core/dev_settings.dart';
 import 'package:vocation_sl/core/network/connectivity_service.dart';
@@ -79,6 +80,9 @@ void main() {
 
   testWidgets('employer can set up a company, post a job and manage candidates', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
+    // A desktop browser: the web app navigates with the sidebar.
+    AppLayout.sidebarOverride = true;
+    addTearDown(() => AppLayout.sidebarOverride = null);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 

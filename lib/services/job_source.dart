@@ -36,7 +36,7 @@ class JobSource {
   static ApplicationSource fromPath(String path) {
     if (path.startsWith('/jobs')) return ApplicationSource.home;
     if (path.startsWith('/search')) return ApplicationSource.search;
-    if (path.startsWith('/saved')) return ApplicationSource.saved;
+    if (path.startsWith('/saved') || path.startsWith('/my-jobs')) return ApplicationSource.saved;
     if (path.startsWith('/company/')) return ApplicationSource.company;
     return ApplicationSource.app;
   }

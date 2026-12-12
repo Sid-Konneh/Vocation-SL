@@ -57,7 +57,7 @@ class _Card extends StatelessWidget {
       margin: EdgeInsets.zero,
       child: InkWell(
         borderRadius: BorderRadius.circular(AppSpacing.radius),
-        onTap: () => context.push(c.path),
+        onTap: () => context.go(c.path),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(children: [

@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Vocation SL · Jobs in Sierra Leone</title>
-  <meta name="description" content="Vocation SL is a job platform built for Sierra Leone. Find jobs across all 16 districts, apply with your CV, track every application and hear back from employers.">
+  <meta name="description" content="Vocation SL is a job platform built for Sierra Leone. Find jobs across all 16 districts, apply with your CV and track every application. Post paid tasks or offer your skills on Mami-Koker, and find tenders.">
   <meta name="theme-color" content="#3F7A1F">
   <meta property="og:title" content="Vocation SL · Jobs in Sierra Leone">
-  <meta property="og:description" content="Find work and hire talent across Sierra Leone. Free for job seekers.">
+  <meta property="og:description" content="Find work, hire talent, post tasks on Mami-Koker and find tenders across Sierra Leone. Free for job seekers.">
   <meta property="og:image" content="assets/app-icon.png">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/app-icon.png">
@@ -144,6 +144,11 @@
 
     /* Feature grid */
     .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
+    .two .card .checks { margin: 18px 0 22px; }
+    .kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .kinds span { font-size: 13px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line, #E5E8E1); }
     @media (max-width: 960px) { .grid { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 620px) { .grid { grid-template-columns: 1fr; } }
     .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; }
@@ -316,6 +321,7 @@
       <div class="nav-links">
         <a class="hide-sm" href="#features">Features</a>
         <a class="hide-sm" href="#employers">For employers</a>
+        <a class="hide-sm" href="#mami-koker">Mami-Koker &amp; Tenders</a>
         <a class="hide-sm" href="#pricing">Pricing</a>
         <a class="hide-sm" href="#download">Download</a>
         <a class="hide-sm" href="#about">About</a>
@@ -328,6 +334,7 @@
     <div class="wrap mobile-menu" id="mobile-menu">
       <a href="#features">Features</a>
       <a href="#employers">For employers</a>
+      <a href="#mami-koker">Mami-Koker &amp; Tenders</a>
       <a href="#pricing">Pricing</a>
       <a href="#download">Download</a>
       <a href="#about">About us</a>
@@ -503,7 +510,7 @@
           <h2 style="margin-top:10px">Hire with a simple, organised pipeline</h2>
           <p class="lead" style="margin-top:14px">Choose <b>Hire talent</b> when you sign in, register your company and start receiving applications from candidates across Sierra Leone.</p>
           <ul class="checks">
-            <li><svg><use href="#i-check"/></svg><span><b>Post jobs</b> with salary, location, requirements and deadlines. Every listing is reviewed by our team before it goes live.</span></li>
+            <li><svg><use href="#i-check"/></svg><span><b>Post jobs</b> with salary, location, requirements and deadlines. Our team checks every new company, and reviews its jobs until the company is approved.</span></li>
             <li><svg><use href="#i-check"/></svg><span><b>Applicant tracking</b> in a clear table: move candidates through shortlist, assessment, interview, offer and hire.</span></li>
             <li><svg><use href="#i-check"/></svg><span><b>Read CVs and cover letters</b> inside the app, and message candidates directly.</span></li>
             <li><svg><use href="#i-check"/></svg><span><b>Insights</b> on views, applications and your hiring funnel for every job.</span></li>
@@ -522,6 +529,45 @@
             </tbody>
           </table>
           <div class="ats-foot">Illustration · candidate names hidden</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mami-Koker and Tenders -->
+    <section id="mami-koker" class="soft">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">New in the app</span>
+          <h2 style="margin-top:10px">More ways to earn</h2>
+          <p class="lead">For everyone on Vocation SL, job seekers and employers alike.</p>
+        </div>
+        <div class="two">
+          <div class="card">
+            <div class="icon"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M21.67 18.17l-5.3-5.3h-.99l-2.54 2.54v.99l5.3 5.3c.39.39 1.02.39 1.41 0l2.12-2.12c.39-.38.39-1.02 0-1.41zM17.34 10.19l1.41-1.41 2.12 2.12a3 3 0 0 0 0-4.24l-3.54-3.54-1.41 1.41V1.71l-.7-.71-3.54 3.54.71.71h2.83l-1.41 1.41 1.06 1.06-2.89 2.89-4.13-4.13V5.06L4.83 2.04 2 4.87 5.03 7.9h1.41l4.13 4.13-.85.85H7.6l-5.3 5.3a.996.996 0 0 0 0 1.41l2.12 2.12c.39.39 1.02.39 1.41 0l5.3-5.3v-2.12l5.15-5.15 1.06 1.05z"/></svg></div>
+            <h3>Mami-Koker: tasks and services</h3>
+            <p>Need something done, or have a skill to offer? Post a paid task, or list your service so people near you can hire you.</p>
+            <ul class="checks">
+              <li><svg><use href="#i-check"/></svg><span><b>Post a task</b> with your budget in SLE and get offers with prices.</span></li>
+              <li><svg><use href="#i-check"/></svg><span><b>Choose who you want</b>, agree the details in the chat, and rate each other when the work is done.</span></li>
+              <li><svg><use href="#i-check"/></svg><span><b>Offer your service</b> and get an alert whenever someone posts work you do.</span></li>
+            </ul>
+            <div class="kinds" aria-label="Kinds of work">
+              <span>Electrical</span><span>Plumbing</span><span>Tailoring</span><span>Phone repair</span><span>Carpentry</span><span>Masonry</span><span>Mechanic</span><span>AC &amp; fridge repair</span><span>Cleaning</span><span>Delivery &amp; errands</span><span>CV writing</span><span>Typing &amp; data entry</span><span>Graphic design</span><span>Tutoring</span><span>Translation</span><span>and more</span>
+            </div>
+            <p style="color:var(--muted);margin-top:16px;font-size:14px">Vocation SL does not handle payments: you agree the price and pay each other directly. Never pay a fee to get work.</p>
+          </div>
+          <div class="card">
+            <div class="icon"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M1 21h12v2H1v-2ZM5.2 8.2l2.8-2.8 14.1 14.2-2.8 2.8L5.2 8.2Zm7.1-7.1 5.6 5.7-2.8 2.8-5.7-5.6 2.9-2.9ZM3.8 9.6l5.7 5.7-2.8 2.8L1 12.4l2.8-2.8Z"/></svg></div>
+            <h3>Tenders</h3>
+            <p>Supply, works, services and consultancy opportunities from organisations in Sierra Leone, for businesses and consultants.</p>
+            <ul class="checks">
+              <li><svg><use href="#i-check"/></svg><span><b>Search by category</b>: goods, works, services and consultancy.</span></li>
+              <li><svg><use href="#i-check"/></svg><span><b>Everything in one place</b>: closing date, documents bidders need, and how to submit.</span></li>
+              <li><svg><use href="#i-check"/></svg><span><b>Tender alerts</b> you can switch on to hear about new tenders first.</span></li>
+              <li><svg><use href="#i-check"/></svg><span><b>Organisations post tenders for free.</b> Our team checks each one before it goes live.</span></li>
+            </ul>
+            <p style="color:var(--muted);font-size:14px">Bids go straight to the organisation that issued the tender. Vocation SL never charges to see a tender.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -658,6 +704,8 @@
           <details><summary>Do I need a good internet connection?</summary><p>No. The app saves jobs and your applications on your phone, so you can keep browsing offline. Anything you change is sent when you reconnect.</p></details>
           <details><summary>Can I use Vocation SL on an iPhone?</summary><p>Yes. Search <b>Vocation SL</b> on the App Store, or <a href="https://apps.apple.com/us/app/vocation-sl-jobs-hiring/id6828575420">open it on the App Store</a>. You can also use the full web app at <b>app.vocationsl.com</b>.</p></details>
           <details><summary>Is there an Android app?</summary><p>Yes. Search <b>Vocation SL</b> on Google Play, or <a href="https://play.google.com/store/apps/details?id=org.vocationsl.vocation_sl">open it on Google Play</a>. You can also use the full web app at <b>app.vocationsl.com</b>.</p></details>
+          <details><summary>What is Mami-Koker?</summary><p>A place in the app to post paid tasks and offer your skills, from electrical, plumbing, tailoring and phone repair to typing, design and tutoring. Workers send offers, you choose one, agree the details in the chat, and you rate each other when the work is done. Vocation SL does not handle payments: you pay each other directly. Never pay anyone a fee to get work.</p></details>
+          <details><summary>Who can post a tender?</summary><p>Any organisation can post a tender for free. Our team checks each tender before it goes live. Switch on tender alerts in the app to hear about new tenders.</p></details>
           <details><summary>How do employers join?</summary><p>Sign in and choose <b>Hire talent</b>, then register your company. Our team checks every new company, and reviews its jobs before they go live until the company is approved.</p></details>
           <details><summary>How do I get help?</summary><p>Email us at <a href="mailto:info@vocationsl.com">info@vocationsl.com</a>.</p></details>
         </div>

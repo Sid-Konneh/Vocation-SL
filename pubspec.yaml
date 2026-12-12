@@ -33,6 +33,9 @@ dependencies:
   web: ^1.1.1
   image: ^4.10.2
   http: ^1.6.0
+  record: ^7.2.0
+  audioplayers: ^6.8.1
+  image_picker: ^1.2.4
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -11,6 +11,7 @@ import '../../providers/user_data_providers.dart';
 import '../../widgets/announcement_banner.dart';
 import '../../widgets/ios_install_banner.dart';
 import '../../widgets/common.dart';
+import '../../widgets/alerts_bell.dart';
 import '../../widgets/job_card.dart';
 import '../../widgets/market_shortcuts.dart';
 import '../../widgets/skeletons.dart';
@@ -265,6 +266,7 @@ class _Header extends StatelessWidget {
               Text('Find your next role', style: context.text.headlineMedium),
             ]),
           ),
+          const AlertsBell(),
           if (user != null)
             Semantics(
               button: true,

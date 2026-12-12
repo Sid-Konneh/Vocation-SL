@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vocation_sl/core/errors.dart';
 import 'package:vocation_sl/data/backend/market_backend.dart';
@@ -172,6 +174,23 @@ void main() {
       ));
       expect(await b.services(), isEmpty);
       expect(await b.myServices(), hasLength(1));
+    });
+
+    test('voice notes and photos can be sent without text, up to 5 files', () async {
+      final b = DemoMarketBackend(userId: 'client');
+      await b.acceptGigTerms();
+      final task = await b.postTask(_task());
+      b.userId = 'worker';
+      await b.sendOffer(task.id, 100, null, 'I am a trained plumber in Bo.');
+      final th = (await b.threads()).single;
+      final voice = await b.uploadGigFile(Uint8List.fromList([1, 2, 3]), 'note.m4a', GigFileKind.audio, contentType: 'audio/mp4', durationMs: 4000);
+      expect(voice.path, startsWith('worker/'));
+      await b.sendMessage(th.id, '', attachments: [voice]);
+      expect((await b.threads()).single.lastMessage, '🎤 Voice note');
+      final last = (await b.messages(th.id)).last;
+      expect(last.attachments.single.durationMs, 4000);
+      expect(GigAttachment.fromJson(voice.toJson()).kind, GigFileKind.audio);
+      expect(() => b.sendMessage(th.id, 'six', attachments: List.filled(6, voice)), throwsA(isA<ValidationException>()));
     });
 
     test('money is shown in SLE with thousands separators', () {

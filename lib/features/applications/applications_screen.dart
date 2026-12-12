@@ -7,6 +7,7 @@ import '../../core/utils/formatters.dart';
 import '../../models/models.dart';
 import '../../providers/user_data_providers.dart';
 import '../../widgets/common.dart';
+import '../../widgets/alerts_bell.dart';
 import '../../widgets/company_logo.dart';
 import '../../widgets/skeletons.dart';
 import '../../widgets/states.dart';
@@ -23,7 +24,10 @@ enum _AppFilter {
 }
 
 class ApplicationsScreen extends ConsumerStatefulWidget {
-  const ApplicationsScreen({super.key});
+  const ApplicationsScreen({super.key, this.embedded = false});
+
+  /// Shown as a tab inside My jobs (no app bar of its own).
+  final bool embedded;
 
   @override
   ConsumerState<ApplicationsScreen> createState() => _ApplicationsScreenState();
@@ -46,9 +50,7 @@ class _ApplicationsScreenState extends ConsumerState<ApplicationsScreen> {
     final async = ref.watch(applicationsProvider);
     final pad = pagePadding(context);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Applications')),
-      body: async.when(
+    final body = async.when(
         loading: () => const SingleChildScrollView(child: ApplicationListSkeleton()),
         error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(applicationsProvider)),
         data: (loaded) {
@@ -131,8 +133,9 @@ class _ApplicationsScreenState extends ConsumerState<ApplicationsScreen> {
             ]),
           );
         },
-      ),
-    );
+      );
+    if (widget.embedded) return body;
+    return Scaffold(appBar: AppBar(title: const Text('Applications'), actions: const [AlertsBell()]), body: body);
   }
 }
 

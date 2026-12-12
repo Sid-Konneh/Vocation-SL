@@ -201,6 +201,39 @@ const gigCategoryGroups = <String, List<String>>{
 
 final gigCategories = [for (final g in gigCategoryGroups.values) ...g];
 
+enum GigFileKind { image, pdf, audio }
+
+/// A photo, PDF or voice note on a task, service or chat message. Files live
+/// in the private gig-files bucket; [url] is a short-lived signed link.
+class GigAttachment {
+  const GigAttachment({required this.kind, required this.path, this.name = '', this.size = 0, this.durationMs, this.url = ''});
+
+  static const maxPerItem = 5;
+  static const maxVoiceSeconds = 120;
+
+  final GigFileKind kind;
+  final String path;
+  final String name;
+  final int size;
+  final int? durationMs;
+  final String url;
+
+  GigAttachment withUrl(String u) => GigAttachment(kind: kind, path: path, name: name, size: size, durationMs: durationMs, url: u);
+
+  factory GigAttachment.fromJson(Map<String, dynamic> j) => GigAttachment(
+        kind: GigFileKind.values.firstWhere((k) => k.name == j['kind'], orElse: () => GigFileKind.pdf),
+        path: j['path'] as String? ?? '',
+        name: j['name'] as String? ?? '',
+        size: _int(j['size']) ?? 0,
+        durationMs: _int(j['duration_ms']),
+      );
+
+  Map<String, dynamic> toJson() => {'kind': kind.name, 'path': path, 'name': name, 'size': size, if (durationMs != null) 'duration_ms': durationMs};
+
+  static List<GigAttachment> listFrom(Object? v) =>
+      v is List ? [for (final x in v) if (x is Map) GigAttachment.fromJson(Map<String, dynamic>.from(x))] : const [];
+}
+
 enum GigTaskStatus {
   open('Taking offers'),
   assigned('In progress'),
@@ -237,6 +270,7 @@ class GigTask {
     this.workerId,
     this.offersCount = 0,
     this.doneAt,
+    this.attachments = const [],
   });
 
   final String id;
@@ -256,6 +290,7 @@ class GigTask {
   final int offersCount;
   final DateTime createdAt;
   final DateTime? doneAt;
+  final List<GigAttachment> attachments;
 
   String get place => remote ? 'Remote' : (location.isEmpty ? 'Sierra Leone' : location);
 
@@ -275,7 +310,13 @@ class GigTask {
         offersCount: _int(j['offers_count']) ?? 0,
         createdAt: _date(j['created_at']) ?? DateTime.now(),
         doneAt: _date(j['done_at']),
+        attachments: GigAttachment.listFrom(j['attachments']),
       );
+
+  GigTask withAttachments(List<GigAttachment> a) => GigTask(
+        id: id, clientId: clientId, clientName: clientName, title: title, category: category, description: description,
+        createdAt: createdAt, budget: budget, location: location, remote: remote, neededBy: neededBy, status: status,
+        workerId: workerId, offersCount: offersCount, doneAt: doneAt, attachments: a);
 
   Map<String, dynamic> toInsert() => {
         'id': id,
@@ -285,6 +326,7 @@ class GigTask {
         'budget_sle': budget,
         'location': remote ? '' : location,
         'remote': remote,
+        'attachments': [for (final a in attachments) a.toJson()],
         'needed_by': neededBy == null ? null : '${neededBy!.year}-${neededBy!.month.toString().padLeft(2, '0')}-${neededBy!.day.toString().padLeft(2, '0')}',
       };
 
@@ -304,6 +346,7 @@ class GigTask {
         workerId: clearWorker ? null : (workerId ?? this.workerId),
         offersCount: offersCount ?? this.offersCount,
         doneAt: doneAt ?? this.doneAt,
+        attachments: attachments,
       );
 }
 
@@ -403,6 +446,7 @@ class GigService {
     this.remote = false,
     this.status = GigServiceStatus.active,
     this.createdAt,
+    this.attachments = const [],
   });
 
   final String id;
@@ -420,6 +464,9 @@ class GigService {
   final GigServiceStatus status;
   final DateTime? createdAt;
 
+  /// Photos of past work or a PDF (a portfolio).
+  final List<GigAttachment> attachments;
+
   String get priceLabel => price == null ? 'Ask for a price' : 'From ${gigMoney(price)} ${unit.label}';
   String get place => remote ? (location.isEmpty ? 'Remote' : '$location or remote') : (location.isEmpty ? 'Sierra Leone' : location);
 
@@ -436,7 +483,12 @@ class GigService {
         remote: j['remote'] as bool? ?? false,
         status: GigServiceStatus.parse(j['status'] as String?),
         createdAt: _date(j['created_at']),
+        attachments: GigAttachment.listFrom(j['attachments']),
       );
+
+  GigService withAttachments(List<GigAttachment> a) => GigService(
+        id: id, workerId: workerId, workerName: workerName, title: title, category: category, description: description,
+        price: price, unit: unit, location: location, remote: remote, status: status, createdAt: createdAt, attachments: a);
 
   Map<String, dynamic> toWrite() => {
         'id': id,
@@ -447,6 +499,7 @@ class GigService {
         'price_unit': unit.name,
         'location': location,
         'remote': remote,
+        'attachments': [for (final a in attachments) a.toJson()],
         'status': status == GigServiceStatus.removed ? GigServiceStatus.paused.name : status.name,
       };
 
@@ -463,6 +516,7 @@ class GigService {
         remote: remote,
         status: status ?? this.status,
         createdAt: createdAt,
+        attachments: attachments,
       );
 }
 
@@ -512,13 +566,17 @@ class GigThread {
 }
 
 class GigMessage {
-  const GigMessage({required this.id, required this.threadId, required this.senderId, required this.body, required this.createdAt});
+  const GigMessage({required this.id, required this.threadId, required this.senderId, required this.body, required this.createdAt, this.attachments = const []});
 
   final String id;
   final String threadId;
   final String senderId;
   final String body;
   final DateTime createdAt;
+  final List<GigAttachment> attachments;
+
+  GigMessage withAttachments(List<GigAttachment> a) =>
+      GigMessage(id: id, threadId: threadId, senderId: senderId, body: body, createdAt: createdAt, attachments: a);
 
   factory GigMessage.fromJson(Map<String, dynamic> j) => GigMessage(
         id: j['id'] as String,
@@ -526,6 +584,7 @@ class GigMessage {
         senderId: j['sender_id'] as String,
         body: j['body'] as String? ?? '',
         createdAt: _date(j['created_at']) ?? DateTime.now(),
+        attachments: GigAttachment.listFrom(j['attachments']),
       );
 }
 

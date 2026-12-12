@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../admin/admin_providers.dart';
+import '../../core/platform/app_layout.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/user_data_providers.dart';
 import '../../widgets/vocation_logo.dart';
@@ -18,11 +19,12 @@ class _Dest {
   final IconData selectedIcon;
 }
 
+// Branch order must match the router.
 const _destinations = [
   _Dest('Jobs', Icons.search_rounded, Icons.manage_search_rounded),
-  _Dest('Saved', Icons.bookmark_border_rounded, Icons.bookmark_rounded),
-  _Dest('Applied', Icons.work_outline_rounded, Icons.work_rounded),
-  _Dest('Alerts', Icons.notifications_none_rounded, Icons.notifications_rounded),
+  _Dest('My jobs', Icons.work_outline_rounded, Icons.work_rounded),
+  _Dest('Mami-Koker', Icons.handshake_outlined, Icons.handshake_rounded),
+  _Dest('Tenders', Icons.gavel_outlined, Icons.gavel_rounded),
   _Dest('Profile', Icons.person_outline_rounded, Icons.person_rounded),
 ];
 
@@ -36,25 +38,23 @@ class HomeShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     maybeShowOnboarding(context, ref, UserRole.seeker);
-    final unread = ref.watch(unreadCountProvider);
     final activeApps = ref.watch(applicationsProvider).value?.data.where((a) => a.status.isActive && a.employerMessage != null).length ?? 0;
 
     Widget icon(int i, bool selected) {
       final d = _destinations[i];
       final base = Icon(selected ? d.selectedIcon : d.icon);
-      final count = i == 3 ? unread : 0;
+      final count = i == 1 ? activeApps : 0;
       if (count == 0) return base;
       return Badge(label: Text(count > 99 ? '99+' : '$count'), backgroundColor: AppColors.danger, child: base);
     }
 
     String semantic(int i) {
       final d = _destinations[i];
-      if (i == 3 && unread > 0) return '${d.label}, $unread unread';
-      if (i == 2) return activeApps > 0 ? 'Applications, $activeApps with employer messages' : 'Applications';
+      if (i == 1) return activeApps > 0 ? 'My jobs, $activeApps applications with employer messages' : 'My jobs';
       return d.label;
     }
 
-    if (context.isWide) {
+    if (AppLayout.useSidebar) {
       return Scaffold(
         body: Row(
           children: [
@@ -93,11 +93,11 @@ class _Sidebar extends ConsumerWidget {
   final Widget Function(int index, bool selected) iconFor;
   final String Function(int index) semanticFor;
 
-  static const _sidebarLabels = ['Jobs', 'Saved', 'Applications', 'Alerts', 'Profile'];
+  static const _sidebarLabels = ['Jobs', 'My jobs', 'Mami-Koker', 'Tenders', 'Profile'];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => SizedBox(
-    width: 248,
+    width: AppLayout.compactSidebar(context) ? 76 : 248,
     child: SafeArea(
       right: false,
       // Scrolls on short windows so the bottom items (Sign out) stay reachable.
@@ -111,9 +111,12 @@ class _Sidebar extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(12, 0, 12, 24),
-                      child: Align(alignment: Alignment.centerLeft, child: VocationLogo(size: 34)),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+                      child: Align(
+                        alignment: AppLayout.compactSidebar(context) ? Alignment.center : Alignment.centerLeft,
+                        child: AppLayout.compactSidebar(context) ? const VocationMark(size: 34) : const VocationLogo(size: 34),
+                      ),
                     ),
                     for (var i = 0; i < _sidebarLabels.length; i++)
                       _SidebarItem(
@@ -140,16 +143,10 @@ class _Sidebar extends ConsumerWidget {
                       onTap: () => switchRole(context, ref, UserRole.employer),
                     ),
                     _SidebarItem(
-                      icon: const Icon(Icons.handshake_outlined),
-                      label: 'Mami-Koker',
-                      semantics: 'Mami-Koker: tasks and services',
-                      onTap: () => context.push('/mami-koker'),
-                    ),
-                    _SidebarItem(
-                      icon: const Icon(Icons.gavel_rounded),
-                      label: 'Tenders',
-                      semantics: 'Tenders',
-                      onTap: () => context.push('/tenders'),
+                      icon: const _SidebarBell(),
+                      label: 'Alerts',
+                      semantics: 'Alerts',
+                      onTap: () => context.push('/alerts'),
                     ),
                     _SidebarItem(
                       icon: const Icon(Icons.lightbulb_outline_rounded),
@@ -194,8 +191,36 @@ class _SidebarItem extends StatelessWidget {
   final VoidCallback onTap;
   final bool selected;
 
+  Widget _compact(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Tooltip(
+          message: label,
+          child: Semantics(
+            button: true,
+            selected: selected,
+            label: semantics,
+            excludeSemantics: true,
+            child: Material(
+              color: selected ? context.colors.primaryContainer : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  height: 48,
+                  child: Center(
+                    child: IconTheme(data: IconThemeData(color: selected ? context.colors.primary : context.palette.muted, size: 24), child: icon),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
+    if (AppLayout.compactSidebar(context)) return _compact(context);
     final fg = selected ? context.colors.onPrimaryContainer : context.colors.onSurface;
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
@@ -233,5 +258,18 @@ class _SidebarItem extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// The sidebar's Alerts icon, with the unread count.
+class _SidebarBell extends ConsumerWidget {
+  const _SidebarBell();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unread = ref.watch(unreadCountProvider);
+    const icon = Icon(Icons.notifications_none_rounded);
+    if (unread == 0) return icon;
+    return Badge(label: Text(unread > 99 ? '99+' : '$unread'), backgroundColor: AppColors.danger, child: icon);
   }
 }

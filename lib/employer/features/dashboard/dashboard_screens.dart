@@ -7,6 +7,9 @@ import '../../../core/utils/formatters.dart';
 import '../../../models/models.dart';
 import '../../../widgets/ios_install_banner.dart';
 import '../../../widgets/market_shortcuts.dart';
+import '../../../core/platform/app_layout.dart';
+import '../../../widgets/alerts_bell.dart';
+import '../../employer_shell.dart';
 import '../../../widgets/push_prompt.dart';
 import '../../../widgets/skeletons.dart';
 import '../../../widgets/announcement_banner.dart';
@@ -99,6 +102,9 @@ class DashboardScreen extends ConsumerWidget {
       subtitle: 'Here\'s how your hiring is going.',
       onRefresh: () => _refreshAll(ref),
       actions: [
+        if (!AppLayout.useSidebar && EmployerMenu.maybeOf(context) != null)
+          IconButton.outlined(tooltip: 'Menu: company, invoices, insights and more', onPressed: () => EmployerMenu.maybeOf(context)!.open(), icon: const Icon(Icons.menu_rounded)),
+        const AlertsBell(),
         FilledButton.icon(
           onPressed: () => context.push('/employer/jobs/new'),
           icon: const Icon(Icons.add_rounded),

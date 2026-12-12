@@ -198,10 +198,13 @@ void main() {
     connectivity.simulateOffline = false;
     await tester.pump(const Duration(milliseconds: 500));
 
-    // The submission created an alert, visible in the Alerts tab
+    // The submission created an alert, opened from the alerts bell
     await tester.pageBack();
     await settle(tester, 400);
-    await tapText(tester, 'Alerts');
+    final bell = find.byWidgetPredicate((w) => w is IconButton && (w.tooltip ?? '').startsWith('Alerts'));
+    await waitFor(tester, bell);
+    await tester.tap(bell.first);
+    await settle(tester, 400);
     await waitFor(tester, find.text('Application submitted'));
     // ignore: avoid_print
     print('STEP submitted alert shown');

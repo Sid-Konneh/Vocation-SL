@@ -80,9 +80,11 @@
 		<key>UIStatusBarHidden</key>
 		<false/>
 		<key>NSPhotoLibraryUsageDescription</key>
-		<string>Vocation SL uses your photos so you can add a profile photo or company logo.</string>
+		<string>Vocation SL uses your photos so you can add a profile photo, a company logo, or pictures to Mami-Koker tasks, services and chats.</string>
 		<key>NSCameraUsageDescription</key>
-		<string>Vocation SL uses the camera so you can take a profile photo or a photo of a job advert.</string>
+		<string>Vocation SL uses the camera so you can take a profile photo, a photo of a job advert, or a photo for a Mami-Koker task, service or chat.</string>
+		<key>NSMicrophoneUsageDescription</key>
+		<string>Vocation SL uses the microphone so you can record voice notes for Mami-Koker tasks and chats.</string>
 		<key>UIBackgroundModes</key>
 		<array>
 			<string>remote-notification</string>
