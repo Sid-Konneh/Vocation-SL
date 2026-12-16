@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -118,6 +119,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       final signedIn = ref.read(sessionProvider) != null;
       final role = ref.read(roleProvider);
       final loc = state.matchedLocation;
+      // Back from Google, Apple or an email link on a phone: the app opens at
+      // org.vocationsl.app://login-callback?code=... while the code is still
+      // being turned into a session. Replaying the splash here used to drop
+      // people on an idle sign-in screen, so they thought it had failed.
+      final q = state.uri.queryParameters;
+      if (!kIsWeb && loc == '/' && (q.containsKey('code') || q.containsKey('error_description'))) {
+        if (signedIn || q.containsKey('error_description')) return '/login';
+        return '/login?finishing=1';
+      }
       if (loc == '/') return null; // splash decides
       final store = ref.read(localStoreProvider);
       // Terms, Privacy, Help and referral links work before signing in.
@@ -155,7 +165,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: '/', pageBuilder: (c, s) => _page(s, const SplashScreen())),
-      GoRoute(path: '/login', pageBuilder: (c, s) => _page(s, const LoginScreen())),
+      GoRoute(path: '/login', pageBuilder: (c, s) => _page(s, LoginScreen(finishing: s.uri.queryParameters['finishing'] == '1'))),
       GoRoute(path: '/choose-role', pageBuilder: (c, s) => _page(s, const RoleChoiceScreen())),
       GoRoute(path: '/r/:code', pageBuilder: (c, s) => _page(s, ReferralLandingScreen(code: s.pathParameters['code']!))),
 

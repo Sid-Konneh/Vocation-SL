@@ -20,7 +20,10 @@ import '../../widgets/vocation_logo.dart';
 final appleSignInProvider = FutureProvider<bool>((ref) => ref.watch(userRepositoryProvider).appleSignInAvailable());
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.finishing = false});
+
+  /// Opened by the sign-in return link on a phone: the session is on its way.
+  final bool finishing;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -63,6 +66,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void initState() {
     super.initState();
     _lifecycle; // Start listening.
+    if (widget.finishing) _startFinishing();
     // A confirmation link that failed (expired, or already used).
     final store = ref.read(localStoreProvider);
     final linkError = store.setting<String>(authLinkErrorKey);
@@ -84,6 +88,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _info = 'You\'ve been invited to a company team. Enter your name and choose a password to create your account '
           'with $invited. You\'ll go straight to the company dashboard.';
     }
+  }
+
+  @override
+  void didUpdateWidget(LoginScreen old) {
+    super.didUpdateWidget(old);
+    // Usually the sign-in screen is already open when the return link arrives.
+    if (widget.finishing && !old.finishing) setState(_startFinishing);
+  }
+
+  /// Back from Google/Apple with the session on its way.
+  void _startFinishing() {
+    if (ref.read(sessionProvider) != null) return;
+    _waitingFor ??= 'Google';
+    _finishing = true;
+    _error = null;
+    _giveUp?.cancel();
+    _giveUp = Timer(const Duration(seconds: 30), () {
+      if (!mounted || ref.read(sessionProvider) != null) return;
+      _stopWaiting();
+      setState(() => _error = 'Sign-in didn\'t finish. Check your connection and try again.');
+    });
   }
 
   @override
@@ -196,6 +221,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       setState(() => _error = message);
       ref.read(authErrorProvider.notifier).clear();
     });
+    // Back in the app with the session on its way: say so plainly instead of
+    // showing a sign-in form people might fill in again.
+    if (_finishing) {
+      return Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const VocationMark(size: 72),
+              const SizedBox(height: 28),
+              const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 3)),
+              const SizedBox(height: 18),
+              Semantics(liveRegion: true, child: Text('Signing you in…', style: context.text.titleMedium)),
+              const SizedBox(height: 6),
+              Text('This can take a few seconds on a slow connection.',
+                  textAlign: TextAlign.center, style: context.text.bodyMedium?.copyWith(color: context.palette.muted)),
+              const SizedBox(height: 12),
+              TextButton(onPressed: _stopWaiting, child: const Text('Cancel')),
+            ]),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       body: SafeArea(
         child: Center(

@@ -38,7 +38,13 @@ class HomeShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     maybeShowOnboarding(context, ref, UserRole.seeker);
-    final activeApps = ref.watch(applicationsProvider).value?.data.where((a) => a.status.isActive && a.employerMessage != null).length ?? 0;
+    // Applications with an employer message the person hasn't read yet. (It
+    // used to count every message ever received, so the badge never cleared.)
+    final unreadFor = {
+      for (final n in ref.watch(notificationsProvider).value?.data ?? const <AppNotification>[])
+        if (!n.read && n.type == NotificationType.message && n.applicationId != null) n.applicationId!,
+    };
+    final activeApps = ref.watch(applicationsProvider).value?.data.where((a) => a.status.isActive && unreadFor.contains(a.id)).length ?? 0;
 
     Widget icon(int i, bool selected) {
       final d = _destinations[i];

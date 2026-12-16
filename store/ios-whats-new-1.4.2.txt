@@ -1,0 +1,3 @@
+• Clearer sign-in with Google and Apple: after you choose your account, the app shows "Signing you in…" and opens by itself, instead of going back to the sign-in screen.
+• The My jobs badge now shows only employer messages you haven't read yet.
+• Bug fixes and improvements.
