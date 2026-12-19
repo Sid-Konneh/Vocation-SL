@@ -108,6 +108,13 @@ void main() {
     await tester.tap(find.text('Switch to employer').first);
     await waitFor(tester, find.text('Set up your company'));
 
+    // Tapped by mistake: the back arrow returns to job seeker, nothing created.
+    await tester.tap(find.byTooltip('Back to job seeker'));
+    await waitFor(tester, find.text('Find your next role'));
+    expect(employer.companiesCreated, 0);
+    await tester.tap(find.text('Switch to employer').first);
+    await waitFor(tester, find.text('Set up your company'));
+
     await enter(tester, 'Company name *', 'Kroo Town Traders');
     await enter(tester, 'Contact email *', 'accounts@kroo.example');
     await enter(tester, 'Phone *', '+232 76 555 444');

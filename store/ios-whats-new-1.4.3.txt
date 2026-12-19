@@ -1,0 +1,2 @@
+• Tapped "Switch to employer" by mistake? The company set-up screen now has a back button that takes you straight back to your job seeker account.
+• Bug fixes and improvements.

@@ -11,6 +11,7 @@ import '../../../providers/referral_providers.dart';
 import '../../../providers/session_providers.dart';
 import '../../../widgets/common.dart';
 import '../../../widgets/vocation_logo.dart';
+import '../../../features/auth/role_choice_screen.dart' show switchRole;
 import '../../../features/profile/sign_out.dart';
 import '../../providers.dart';
 import '../../widgets.dart';
@@ -60,9 +61,27 @@ class _CompanySetupScreenState extends ConsumerState<CompanySetupScreen> {
     }
   }
 
+  /// Tapped "Switch to employer" by mistake, or not ready to set up a company:
+  /// go back to the job seeker side without creating anything.
+  void _backToSeeker() {
+    if (_saving) return;
+    switchRole(context, ref, UserRole.seeker);
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => PopScope(
+        // Android back button / swipe goes back to job seeker instead of closing the app.
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _backToSeeker();
+        },
+        child: Scaffold(
         appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_rounded),
+            tooltip: 'Back to job seeker',
+            onPressed: _saving ? null : _backToSeeker,
+          ),
           title: const VocationLogo(size: 28),
           actions: [TextButton(onPressed: () => confirmAndSignOut(context, ref), child: const Text('Sign out'))],
         ),
@@ -90,9 +109,18 @@ class _CompanySetupScreenState extends ConsumerState<CompanySetupScreen> {
               Text('Creating your company and uploading your logo…',
                   textAlign: TextAlign.center, style: context.text.bodySmall?.copyWith(color: context.palette.muted)),
             ],
+            const SizedBox(height: 12),
+            Center(
+              child: TextButton.icon(
+                onPressed: _saving ? null : _backToSeeker,
+                icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                label: const Text('Not now, go back to job seeker'),
+              ),
+            ),
             const SizedBox(height: 40),
           ]),
         ),
+      ),
       );
 }
 
