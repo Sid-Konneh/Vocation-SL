@@ -20,6 +20,8 @@ enum NotificationType {
   reviewAdmin('Waiting for approval'),
   tender('Tender alert'),
   tenderAdmin('Tender to review'),
+  scholarship('Scholarship alert'),
+  scholarshipAdmin('Scholarship to review'),
   gig('Mami-Koker'),
   gigAdmin('Mami-Koker report');
 

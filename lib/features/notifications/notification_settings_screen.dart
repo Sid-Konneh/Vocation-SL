@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/models.dart';
 import '../../providers/market_providers.dart';
+import '../../providers/scholarship_providers.dart';
 import '../../providers/session_providers.dart';
 import '../../widgets/common.dart';
 import '../../widgets/skeletons.dart';
@@ -87,6 +88,32 @@ class NotificationSettingsScreen extends ConsumerWidget {
   }
 }
 
+/// Scholarship alerts (on for everyone unless switched off).
+class _ScholarshipAlerts extends ConsumerWidget {
+  const _ScholarshipAlerts();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(scholarshipSettingsProvider).value;
+    return SwitchListTile(
+      secondary: Icon(Icons.school_outlined, color: context.colors.primary),
+      title: const Text('Scholarship alerts'),
+      subtitle: const Text('An alert for every new scholarship'),
+      value: s?.alerts ?? true,
+      onChanged: s == null
+          ? null
+          : (v) async {
+              try {
+                await ref.read(scholarshipBackendProvider).setAlerts(v);
+                ref.invalidate(scholarshipSettingsProvider);
+              } catch (e) {
+                if (context.mounted) showError(context, e);
+              }
+            },
+    );
+  }
+}
+
 /// Tender and Mami-Koker task alerts (on for everyone unless switched off).
 class _MarketAlerts extends ConsumerWidget {
   const _MarketAlerts();
@@ -118,6 +145,7 @@ class _MarketAlerts extends ConsumerWidget {
         value: s?.gigAlerts ?? true,
         onChanged: s == null ? null : (v) => set(gigs: v),
       ),
+      const _ScholarshipAlerts(),
     ]);
   }
 }

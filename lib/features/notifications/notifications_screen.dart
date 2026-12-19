@@ -33,6 +33,7 @@ IconData notificationIcon(NotificationType t) => switch (t) {
       NotificationType.review => Icons.verified_rounded,
       NotificationType.reviewAdmin => Icons.fact_check_rounded,
       NotificationType.tender || NotificationType.tenderAdmin => Icons.gavel_rounded,
+      NotificationType.scholarship || NotificationType.scholarshipAdmin => Icons.school_rounded,
       NotificationType.gig => Icons.handshake_rounded,
       NotificationType.gigAdmin => Icons.flag_rounded,
     };
@@ -55,7 +56,8 @@ Color notificationColor(NotificationType t) => switch (t) {
       NotificationType.review => AppColors.green,
       NotificationType.reviewAdmin => AppColors.warning,
       NotificationType.tender => const Color(0xFF8A5A14),
-      NotificationType.tenderAdmin || NotificationType.gigAdmin => AppColors.warning,
+      NotificationType.scholarship => AppColors.purple,
+      NotificationType.tenderAdmin || NotificationType.gigAdmin || NotificationType.scholarshipAdmin => AppColors.warning,
       NotificationType.gig => const Color(0xFF16808F),
     };
 

@@ -34,6 +34,7 @@ const _items = [
   _Item('Find talent', Icons.person_search_outlined, Icons.person_search_rounded),
   _Item('Mami-Koker', Icons.handshake_outlined, Icons.handshake_rounded),
   _Item('Tenders', Icons.gavel_outlined, Icons.gavel_rounded),
+  _Item('Scholarships', Icons.school_outlined, Icons.school_rounded),
 ];
 
 /// Phone bottom bar shows these branches; the rest are in the menu the
@@ -232,7 +233,7 @@ class EmployerShell extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (final i in [7, 1, 4, 5, 6])
+            for (final i in [7, 10, 1, 4, 5, 6])
               ListTile(
                 leading: Icon(_items[i].icon),
                 title: Text(_items[i].label),

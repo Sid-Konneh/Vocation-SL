@@ -14,6 +14,7 @@ import nodemailer from "npm:nodemailer@6.9.16";
 const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const secret = Deno.env.get("PUSH_WEBHOOK_SECRET") ?? "";
 const smtpUser = Deno.env.get("SMTP_USER") ?? "info@vocationsl.com";
+const smtpFrom = Deno.env.get("SMTP_FROM") ?? (smtpUser.includes("@") ? smtpUser : "info@vocationsl.com");
 const site = (Deno.env.get("EMPLOYER_SITE_URL") ?? "https://employers.vocationsl.com").replace(/\/$/, "");
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -76,7 +77,7 @@ async function send(): Promise<Response> {
     const company = (i.companies as unknown as { name: string } | null)?.name ?? "your company";
     const mail = render(company, names.get(i.invited_by) ?? "", i.email, i.token);
     try {
-      await transport.sendMail({ from: { name: "Vocation SL", address: smtpUser }, to: i.email, ...mail });
+      await transport.sendMail({ from: { name: "Vocation SL", address: smtpFrom }, to: i.email, ...mail });
       await supabase.from("team_invites").update({ emailed_at: new Date().toISOString(), email_error: null }).eq("email", i.email);
       sent++;
     } catch (e) {

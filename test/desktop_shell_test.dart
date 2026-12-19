@@ -72,7 +72,7 @@ void main() {
     await waitFor(tester, find.text('Find your next role'));
 
     // Sidebar items: icon and label on one row; Mami-Koker and Tenders are tabs, Alerts sits below.
-    for (final label in ['Jobs', 'My jobs', 'Mami-Koker', 'Tenders', 'Profile', 'Alerts', 'About', 'Sign out']) {
+    for (final label in ['Jobs', 'My jobs', 'Mami-Koker', 'Scholarships', 'Tenders', 'Profile', 'Alerts', 'About', 'Sign out']) {
       expect(find.text(label), findsWidgets, reason: label);
     }
     expect(find.byType(NavigationBar), findsNothing);

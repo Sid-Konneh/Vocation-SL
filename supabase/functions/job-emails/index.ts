@@ -15,6 +15,7 @@
 //   PUSH_WEBHOOK_SECRET  already set (shared with the push function)
 //   SITE_URL             already set: https://app.vocationsl.com
 // Optional: SMTP_HOST (smtp.hostinger.com), SMTP_USER (info@vocationsl.com),
+//           SMTP_FROM (sender address; needed with Resend: SMTP_HOST smtp.resend.com, SMTP_USER resend),
 //           JOB_EMAILS_DAILY_CAP (800).
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -25,6 +26,9 @@ const secret = Deno.env.get("PUSH_WEBHOOK_SECRET") ?? "";
 const site = (Deno.env.get("SITE_URL") ?? "https://app.vocationsl.com").replace(/\/$/, "");
 const fnUrl = `${(Deno.env.get("SUPABASE_URL") ?? "").replace(/\/$/, "")}/functions/v1/job-emails`;
 const smtpUser = Deno.env.get("SMTP_USER") ?? "info@vocationsl.com";
+// Sender address. With Resend (SMTP_HOST smtp.resend.com) the login is "resend",
+// so the address comes from SMTP_FROM (default info@vocationsl.com).
+const smtpFrom = Deno.env.get("SMTP_FROM") ?? (smtpUser.includes("@") ? smtpUser : "info@vocationsl.com");
 // Hostinger refused mail on 9 Nov 2026 after only ~160 in 24 hours, and sign-up
 // emails and team invites need the same mailbox, so job emails leave room.
 const DAILY_CAP = Number(Deno.env.get("JOB_EMAILS_DAILY_CAP") ?? "100");
@@ -214,7 +218,7 @@ async function send(): Promise<Response> {
     const ids = list.map((j) => j.id);
     try {
       await transport.sendMail({
-        from: { name: "Vocation SL", address: smtpUser },
+        from: { name: "Vocation SL", address: smtpFrom },
         to: p.email,
         subject: mail.subject,
         html: mail.html,

@@ -50,9 +50,11 @@ import '../../admin/features/traction.dart';
 import '../../admin/features/analytics.dart';
 import '../../admin/features/listed_jobs.dart';
 import '../../admin/features/market.dart';
+import '../../admin/features/scholarships.dart';
 import '../../features/mami_koker/mami_koker_screen.dart';
 import '../../features/mami_koker/service_screens.dart';
 import '../../features/mami_koker/task_screens.dart';
+import '../../features/scholarships/scholarships_screen.dart';
 import '../../features/tenders/tenders_screen.dart';
 import '../../features/saved/saved_screen.dart';
 import '../../features/shell/home_shell.dart';
@@ -91,7 +93,7 @@ GoRoute _pushed(String path, Widget Function(GoRouterState s) build, {List<Route
     );
 
 /// Pages both kinds of user can open.
-const _shared = ['/tenders/', '/mami-koker/', '/alerts', '/about', '/welcome/','/settings/password', '/choose-role', '/account/delete', '/pages/', '/suspended', '/admin', '/r/', '/support'];
+const _shared = ['/tenders/', '/scholarships/', '/mami-koker/', '/alerts', '/about', '/welcome/','/settings/password', '/choose-role', '/account/delete', '/pages/', '/suspended', '/admin', '/r/', '/support'];
 
 /// A shared job link opened while signed out; reopened after sign-in.
 const _pendingLinkKey = 'pending_link';
@@ -134,7 +136,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (!signedIn) {
         if (loc == '/login' || loc.startsWith('/pages/') || loc.startsWith('/r/')) return null;
         // A shared job link: remember it and open it once signed in.
-        if (loc.startsWith('/job/') || loc.startsWith('/tenders/') || loc.startsWith('/mami-koker')) {
+        if (loc.startsWith('/job/') || loc.startsWith('/tenders/') || loc.startsWith('/scholarships/') || loc.startsWith('/mami-koker')) {
           store.setSetting(_pendingLinkKey, state.uri.toString());
         }
         return '/login';
@@ -152,8 +154,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       final suspended = ref.read(suspendedProvider).value ?? false;
       if (suspended && !loc.startsWith('/suspended') && !loc.startsWith('/pages/') && !loc.startsWith('/account/delete')) return '/suspended';
       if (!suspended && loc.startsWith('/suspended')) return homeFor(role);
-      // Employers open Tenders and Mami-Koker as tabs of their own bar.
-      if (role == UserRole.employer && (loc == '/tenders' || loc == '/mami-koker')) {
+      // Employers open Tenders, Scholarships and Mami-Koker inside their own shell.
+      if (role == UserRole.employer && (loc == '/tenders' || loc == '/scholarships' || loc == '/mami-koker')) {
         return Uri(path: '/employer$loc', queryParameters: state.uri.queryParameters.isEmpty ? null : state.uri.queryParameters).toString();
       }
       if (_shared.any(loc.startsWith)) return null;
@@ -180,8 +182,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [
             GoRoute(path: '/mami-koker', builder: (c, s) => MamiKokerScreen(initialTab: int.tryParse(s.uri.queryParameters['tab'] ?? '') ?? 0)),
           ]),
-          StatefulShellBranch(routes: [GoRoute(path: '/tenders', builder: (c, s) => const TendersScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/scholarships', builder: (c, s) => const ScholarshipsScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (c, s) => const ProfileScreen())]),
+          // Not in the phone bar (Scholarships took its place); opened from the
+          // Tenders card on Jobs and Profile, and from the web sidebar.
+          StatefulShellBranch(routes: [GoRoute(path: '/tenders', builder: (c, s) => const TendersScreen())]),
         ],
       ),
       // Old tab addresses (links in alerts, older app versions).
@@ -222,6 +227,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(path: '/employer/mami-koker', builder: (c, s) => MamiKokerScreen(initialTab: int.tryParse(s.uri.queryParameters['tab'] ?? '') ?? 0)),
           ]),
           StatefulShellBranch(routes: [GoRoute(path: '/employer/tenders', builder: (c, s) => const TendersScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/employer/scholarships', builder: (c, s) => const ScholarshipsScreen())]),
         ],
       ),
       _pushed('/employer/jobs/:id/report', (s) => JobReportScreen(jobId: s.pathParameters['id']!)),
@@ -238,6 +244,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       _pushed('/tenders/new', (s) => const TenderFormScreen()),
       _pushed('/tenders/mine', (s) => const MyTendersScreen()),
       _pushed('/tenders/:id', (s) => TenderDetailsScreen(tenderId: s.pathParameters['id']!)),
+      _pushed('/scholarships/new', (s) => const ScholarshipFormScreen()),
+      _pushed('/scholarships/mine', (s) => const MyScholarshipsScreen()),
+      _pushed('/scholarships/:id', (s) => ScholarshipDetailsScreen(scholarshipId: s.pathParameters['id']!)),
       _pushed('/mami-koker/task/new', (s) => const GigTaskFormScreen()),
       _pushed('/mami-koker/task/:id', (s) => GigTaskDetailsScreen(taskId: s.pathParameters['id']!)),
       _pushed('/mami-koker/service/new', (s) => const GigServiceFormScreen()),
@@ -289,6 +298,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/admin/how-to-pay', pageBuilder: (c, s) => _page(s, const HowToPayScreen())),
           GoRoute(path: '/admin/invoices', pageBuilder: (c, s) => _page(s, const AdminInvoicesScreen())),
           GoRoute(path: '/admin/tenders', pageBuilder: (c, s) => _page(s, const AdminTendersScreen())),
+          GoRoute(path: '/admin/scholarships', pageBuilder: (c, s) => _page(s, const AdminScholarshipsScreen())),
           GoRoute(path: '/admin/mami-koker', pageBuilder: (c, s) => _page(s, const AdminMamiKokerScreen())),
           GoRoute(path: '/admin/referrals', pageBuilder: (c, s) => _page(s, const AdminReferralsScreen())),
           GoRoute(path: '/admin/activity', pageBuilder: (c, s) => _page(s, const AdminActivityScreen())),

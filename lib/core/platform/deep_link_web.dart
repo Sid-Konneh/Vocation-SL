@@ -8,7 +8,7 @@ void movePathLinkToFragment() {
     final loc = web.window.location;
     final path = loc.pathname;
     final hasRoute = loc.hash.length > 2;
-    if (hasRoute || !RegExp(r'^/((job|r|tenders)/[^/]+|mami-koker(/[a-z]+/[^/]+)?)/?$').hasMatch(path)) return;
+    if (hasRoute || !RegExp(r'^/((job|r|tenders|scholarships)/[^/]+|mami-koker(/[a-z]+/[^/]+)?)/?$').hasMatch(path)) return;
     final clean = path.endsWith('/') ? path.substring(0, path.length - 1) : path;
     web.window.history.replaceState(null, '', '/${loc.search}#$clean');
   } catch (_) {

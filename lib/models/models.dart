@@ -15,5 +15,6 @@ export 'message.dart';
 export 'notification.dart';
 export 'referral.dart';
 export 'saved.dart';
+export 'scholarship.dart';
 export 'team.dart';
 export 'user.dart';

@@ -23,6 +23,7 @@ const site = (Deno.env.get("SITE_URL") ?? "https://app.vocationsl.com").replace(
 const employerSite = "https://employers.vocationsl.com";
 const fnUrl = `${(Deno.env.get("SUPABASE_URL") ?? "").replace(/\/$/, "")}/functions/v1/employer-weekly`;
 const smtpUser = Deno.env.get("SMTP_USER") ?? "info@vocationsl.com";
+const smtpFrom = Deno.env.get("SMTP_FROM") ?? (smtpUser.includes("@") ? smtpUser : "info@vocationsl.com");
 const isRateLimit = (m: string) => /ratelimit|rate limit|too many|451 4\.7\.1|421/i.test(m);
 
 const cors = {
@@ -177,7 +178,7 @@ async function send(opts: { dry?: boolean; only?: string }): Promise<Response> {
     const mail = render(p, unsubPage);
     try {
       await transport.sendMail({
-        from: { name: "Vocation SL", address: smtpUser },
+        from: { name: "Vocation SL", address: smtpFrom },
         to: p.email,
         subject: mail.subject,
         html: mail.html,

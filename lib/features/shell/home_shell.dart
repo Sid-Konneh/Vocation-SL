@@ -24,9 +24,17 @@ const _destinations = [
   _Dest('Jobs', Icons.search_rounded, Icons.manage_search_rounded),
   _Dest('My jobs', Icons.work_outline_rounded, Icons.work_rounded),
   _Dest('Mami-Koker', Icons.handshake_outlined, Icons.handshake_rounded),
-  _Dest('Tenders', Icons.gavel_outlined, Icons.gavel_rounded),
+  _Dest('Scholarships', Icons.school_outlined, Icons.school_rounded),
   _Dest('Profile', Icons.person_outline_rounded, Icons.person_rounded),
+  _Dest('Tenders', Icons.gavel_outlined, Icons.gavel_rounded),
 ];
+
+/// The phone bar shows the first five branches; Tenders (branch 5) opens
+/// from the Tenders card on Jobs and Profile and keeps Jobs highlighted.
+const _phoneBranches = 5;
+
+/// Web sidebar order (branch numbers): Tenders sits under Scholarships.
+const _sidebarOrder = [0, 1, 2, 3, 5, 4];
 
 /// Bottom navigation on phones, a navigation rail on tablets and desktop.
 class HomeShell extends ConsumerWidget {
@@ -82,10 +90,10 @@ class HomeShell extends ConsumerWidget {
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.1,
           child: NavigationBar(
-          selectedIndex: shell.currentIndex,
+          selectedIndex: shell.currentIndex < _phoneBranches ? shell.currentIndex : 0,
           onDestinationSelected: _go,
           destinations: [
-            for (var i = 0; i < _destinations.length; i++)
+            for (var i = 0; i < _phoneBranches; i++)
               NavigationDestination(icon: icon(i, false), selectedIcon: icon(i, true), label: _destinations[i].label, tooltip: semantic(i)),
           ],
         ),
@@ -103,7 +111,6 @@ class _Sidebar extends ConsumerWidget {
   final Widget Function(int index, bool selected) iconFor;
   final String Function(int index) semanticFor;
 
-  static const _sidebarLabels = ['Jobs', 'My jobs', 'Mami-Koker', 'Tenders', 'Profile'];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => SizedBox(
@@ -128,10 +135,10 @@ class _Sidebar extends ConsumerWidget {
                         child: AppLayout.compactSidebar(context) ? const VocationMark(size: 34) : const VocationLogo(size: 34),
                       ),
                     ),
-                    for (var i = 0; i < _sidebarLabels.length; i++)
+                    for (final i in _sidebarOrder)
                       _SidebarItem(
                         icon: iconFor(i, i == selected),
-                        label: _sidebarLabels[i],
+                        label: _destinations[i].label,
                         semantics: semanticFor(i),
                         selected: i == selected,
                         onTap: () => onSelect(i),

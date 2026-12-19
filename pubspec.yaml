@@ -2,7 +2,7 @@ name: vocation_sl
 description: "Vocation SL: job discovery and applications for Sierra Leone."
 publish_to: 'none'
 
-version: 1.4.3+47
+version: 1.4.4+48
 
 environment:
   sdk: ^3.13.4
