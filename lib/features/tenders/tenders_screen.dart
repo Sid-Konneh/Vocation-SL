@@ -487,7 +487,7 @@ class _TenderFormScreenState extends ConsumerState<TenderFormScreen> {
     const checked = 'The Vocation SL team checks each tender before it goes live.';
     if (s == null) return checked;
     if (s.tenderFree) {
-      final left = s.freePostsLeft > 0 ? ' Launch offer: ${s.freePostsLeft} free posts left (jobs and tenders together).' : '';
+      final left = s.freePostsLeft > 0 ? ' Launch offer: ${s.freePostsLeft} free posts left (jobs, tenders and scholarships together).' : '';
       return '$checked This tender is free for ${s.tenderCompany}.$left';
     }
     return '$checked A tender is billed like a job post: ${s.tenderCompany} gets an invoice for '

@@ -1,5 +1,6 @@
 // Scholarships (see supabase/scholarships.sql). Admins and organisations post
-// them; organisations' scholarships wait for admin approval. Free to post.
+// them; organisations' scholarships wait for admin approval and are billed
+// like job posts when they go live (see scholarships_billing.sql).
 
 DateTime? _date(Object? v) => v is String && v.isNotEmpty ? DateTime.tryParse(v)?.toLocal() : null;
 List<String> _strings(Object? v) => v is List ? [for (final x in v) if (x is String && x.trim().isNotEmpty) x.trim()] : const [];
@@ -163,7 +164,16 @@ class Scholarship {
 
 /// The signed-in user's scholarship settings.
 class ScholarshipSettings {
-  const ScholarshipSettings({this.alerts = true, this.admin = false, this.company});
+  const ScholarshipSettings({this.alerts = true, this.admin = false, this.company, this.price = 0, this.free = false, this.freePostsLeft = 0});
+
+  /// Posting price (same as a job post), billed when the scholarship goes live.
+  final num price;
+
+  /// This organisation posts free (free-posting list or launch offer).
+  final bool free;
+
+  /// Launch-offer free posts left (jobs, tenders and scholarships together).
+  final int freePostsLeft;
 
   /// An alert for every new scholarship (on unless switched off).
   final bool alerts;
@@ -180,5 +190,8 @@ class ScholarshipSettings {
         alerts: j?['alerts'] as bool? ?? true,
         admin: j?['admin'] as bool? ?? false,
         company: j?['company'] as String?,
+        price: j?['price'] as num? ?? 0,
+        free: j?['free'] as bool? ?? false,
+        freePostsLeft: (j?['free_posts_left'] as num?)?.toInt() ?? 0,
       );
 }

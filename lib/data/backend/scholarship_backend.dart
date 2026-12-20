@@ -131,7 +131,7 @@ class DemoScholarshipBackend implements ScholarshipBackend {
   int _seq = 0;
 
   @override
-  Future<ScholarshipSettings> settings() async => ScholarshipSettings(alerts: _alerts, admin: isAdmin, company: company);
+  Future<ScholarshipSettings> settings() async => ScholarshipSettings(alerts: _alerts, admin: isAdmin, company: company, price: 4000);
 
   @override
   Future<void> setAlerts(bool on) async => _alerts = on;

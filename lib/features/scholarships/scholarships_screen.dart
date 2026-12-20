@@ -497,6 +497,20 @@ class _ScholarshipFormScreenState extends ConsumerState<ScholarshipFormScreen> {
 
   String? _required(String? v, {int min = 3}) => (v ?? '').trim().length < min ? 'Required' : null;
 
+  /// What the organisation will be billed, shown before they post.
+  static String _priceNote(ScholarshipSettings? s) {
+    const checked = 'The Vocation SL team checks each scholarship before it goes live.';
+    if (s == null) return checked;
+    if (s.free) {
+      final left = s.freePostsLeft > 0 ? ' Launch offer: ${s.freePostsLeft} free posts left (jobs, tenders and scholarships together).' : '';
+      return '$checked This scholarship is free for ${s.company}.$left';
+    }
+    return '$checked A scholarship is billed like a job post: ${s.company} gets an invoice for '
+        'SLE ${_thousands(s.price.round())} + GST when it goes live.';
+  }
+
+  static String _thousands(int n) => n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
+
   @override
   Widget build(BuildContext context) {
     final role = ref.watch(adminRoleProvider).value;
@@ -517,7 +531,7 @@ class _ScholarshipFormScreenState extends ConsumerState<ScholarshipFormScreen> {
                     ? 'You are an admin: this scholarship can go live straight away.'
                     : blocked
                         ? 'Only organisations can post scholarships. Create your employer account first.'
-                        : 'Posting a scholarship is free. The Vocation SL team checks each one before it goes live.',
+                        : _priceNote(settings),
                 style: context.text.bodyMedium?.copyWith(color: context.palette.muted),
               ),
               const SizedBox(height: 16),
